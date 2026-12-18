@@ -1,0 +1,2530 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Music Downloader</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    padding: 15px;
+    padding-bottom: 150px;
+    font-family: Arial, sans-serif;
+    background: #f3f6fc;
+    color: #17243a;
+}
+
+header {
+    text-align: center;
+    color: #0756bd;
+    margin-bottom: 20px;
+}
+
+header h1 { margin-bottom: 5px; font-size: 25px; }
+
+header p {
+    margin-top: 0;
+    color: #64748b;
+    font-size: 12px;
+    letter-spacing: 2px;
+}
+
+button { border: none; cursor: pointer; font-weight: bold; }
+
+.top-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+#searchInput {
+    flex: 1;
+    min-width: 0;
+    padding: 13px;
+    border: 1px solid #d5deeb;
+    border-radius: 9px;
+    font-size: 14px;
+    outline: none;
+}
+
+.search-btn, .menu-btn {
+    background: #0756bd;
+    color: white;
+    padding: 12px 15px;
+    border-radius: 9px;
+}
+
+.menu-btn { font-size: 18px; }
+
+.welcome {
+    background: linear-gradient(120deg, #034ba9, #368cf4);
+    color: white;
+    padding: 22px;
+    border-radius: 14px;
+    margin-bottom: 22px;
+}
+
+.welcome h2 { margin: 0 0 7px; font-size: 19px; }
+.welcome p { margin: 0; font-size: 13px; }
+
+.section-title { font-size: 17px; margin-bottom: 12px; }
+
+.categories, .library-tabs {
+    display: flex;
+    gap: 9px;
+    overflow-x: auto;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+}
+
+.categories button, .library-tabs button {
+    flex-shrink: 0;
+    background: white;
+    color: #0756bd;
+    border: 1px solid #d5deeb;
+    padding: 10px 16px;
+    border-radius: 20px;
+}
+
+.categories button.active, .library-tabs button.active {
+    background: #0756bd;
+    color: white;
+}
+
+.song-list {
+    display: grid;
+    gap: 12px;
+    width: 100%;
+}
+
+.song-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+    background: white;
+    padding: 13px;
+    border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.04);
+}
+
+.song-cover {
+    width: 55px;
+    height: 55px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #034ba9, #368cf4);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 27px;
+}
+
+.song-info { flex: 1; min-width: 0; }
+
+.song-info h3 {
+    margin: 0 0 5px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.song-info p {
+    margin: 0;
+    color: #718096;
+    font-size: 12px;
+}
+
+.song-actions {
+    display: flex;
+    gap: 7px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.song-actions button {
+    background: #eaf2ff;
+    color: #0756bd;
+    padding: 9px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.song-actions button.favourite { color: #e43c65; }
+
+.empty-message {
+    text-align: center;
+    color: #718096;
+    padding: 25px 10px;
+}
+
+/* PAGINATION */
+
+.pagination-area {
+    text-align: center;
+    margin: 22px 0;
+}
+
+#loadMoreBtn {
+    display: none;
+    background: #0756bd;
+    color: white;
+    padding: 13px 25px;
+    border-radius: 9px;
+    font-size: 14px;
+}
+
+#loadMoreBtn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+#songCount {
+    color: #718096;
+    font-size: 12px;
+    margin-top: 10px;
+}
+
+/* SIDE MENU */
+
+.side-menu {
+    position: fixed;
+    top: 0;
+    left: -280px;
+    width: 260px;
+    height: 100%;
+    background: white;
+    z-index: 20;
+    padding: 20px;
+    box-shadow: 5px 0 20px rgba(0,0,0,0.15);
+    transition: left 0.3s ease;
+    overflow-y: auto;
+}
+
+.side-menu.open { left: 0; }
+
+.menu-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #0756bd;
+    margin-bottom: 25px;
+}
+
+.menu-header h2 { font-size: 19px; }
+
+.close-menu {
+    background: #eaf2ff;
+    color: #0756bd;
+    padding: 8px 12px;
+    border-radius: 7px;
+}
+
+.menu-option {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: white;
+    padding: 14px 10px;
+    border-bottom: 1px solid #edf1f7;
+    color: #26364d;
+    font-size: 14px;
+}
+
+.menu-option:hover { background: #edf4ff; color: #0756bd; }
+
+.overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.35);
+    z-index: 19;
+}
+
+.overlay.show { display: block; }
+
+/* BOTTOM PLAYER */
+
+.bottom-player {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: white;
+    padding: 12px 16px;
+    box-shadow: 0 -3px 15px rgba(0,0,0,0.10);
+    z-index: 10;
+}
+
+.now-playing { display: flex; align-items: center; gap: 10px; }
+
+.now-playing-info { flex: 1; min-width: 0; }
+
+.now-playing-info h3 {
+    font-size: 13px;
+    margin: 0 0 4px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.now-playing-info p { font-size: 11px; color: #718096; margin: 0; }
+
+.player-controls { display: flex; align-items: center; gap: 7px; }
+
+.player-controls button {
+    background: #0756bd;
+    color: white;
+    border-radius: 8px;
+    padding: 9px;
+    min-width: 35px;
+}
+
+.player-controls .expand-btn { background: #eaf2ff; color: #0756bd; }
+
+.progress-area { margin-top: 10px; }
+
+.progress-times {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #718096;
+    margin-bottom: 5px;
+}
+
+#progressBar { width: 100%; accent-color: #0756bd; cursor: pointer; }
+
+.expanded-player { display: none; text-align: center; padding: 20px 10px; }
+.expanded-player.show { display: block; }
+
+.album-art {
+    width: 150px;
+    height: 150px;
+    margin: 10px auto 20px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #034ba9, #368cf4);
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 55px;
+}
+
+.expanded-player h2 { font-size: 19px; overflow-wrap: anywhere; }
+.expanded-player p { color: #718096; font-size: 13px; }
+
+.download-btn {
+    background: #0756bd;
+    color: white;
+    padding: 13px 25px;
+    border-radius: 9px;
+    margin-top: 15px;
+}
+
+.download-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.download-status {
+    font-size: 12px;
+    color: #0756bd;
+    margin-top: 10px;
+    overflow-wrap: anywhere;
+}
+
+.hidden { display: none !important; }
+
+/* ARTIST ACCOUNT */
+
+.account-screen {
+    background: white;
+    padding: 20px;
+    border-radius: 14px;
+    margin-bottom: 25px;
+}
+
+.account-screen h2 {
+    color: #0756bd;
+    margin-top: 0;
+}
+
+.account-screen p {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.account-form {
+    margin-top: 20px;
+    padding: 16px;
+    background: #f3f6fc;
+    border-radius: 12px;
+}
+
+.account-form label {
+    display: block;
+    font-size: 13px;
+    font-weight: bold;
+    margin: 14px 0 7px;
+    color: #26364d;
+}
+
+.account-form input {
+    display: block;
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #d5deeb;
+    border-radius: 8px;
+    background: white;
+    font-size: 14px;
+    outline: none;
+}
+
+.account-form input:focus {
+    border-color: #0756bd;
+}
+
+.account-form button,
+.account-dashboard button {
+    width: 100%;
+    margin-top: 17px;
+    padding: 13px;
+    border-radius: 8px;
+    background: #0756bd;
+    color: white;
+    font-size: 14px;
+}
+
+/* SETTINGS */
+
+.settings-screen {
+    background: white;
+    padding: 18px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+
+.settings-screen h2 { color: #0756bd; font-size: 20px; }
+
+.settings-item { padding: 15px 0; border-bottom: 1px solid #e5eaf2; }
+
+.settings-item h3 { font-size: 14px; margin: 0 0 6px; }
+
+.settings-item p { color: #718096; font-size: 12px; margin: 0 0 10px; }
+
+.settings-item button {
+    background: #0756bd;
+    color: white;
+    padding: 10px 14px;
+    border-radius: 8px;
+}
+
+.settings-back, .about-back {
+    background: #0756bd;
+    color: white;
+    padding: 12px 18px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+}
+
+.settings-screen input { accent-color: #0756bd; width: 18px; height: 18px; }
+
+/* ABOUT */
+
+.about-screen {
+    background: white;
+    padding: 18px;
+    border-radius: 14px;
+    margin-bottom: 25px;
+}
+
+.developer-logo {
+    display: block;
+    width: 100%;
+    max-width: 280px;
+    margin: 10px auto 20px;
+    border-radius: 12px;
+    background: black;
+}
+
+.about-brand { text-align: center; color: #0756bd; }
+.about-brand h2 { margin-bottom: 5px; }
+
+.about-brand p {
+    color: #64748b;
+    font-size: 12px;
+    letter-spacing: 2px;
+}
+
+.about-card {
+    background: #f3f6fc;
+    padding: 16px;
+    border-radius: 12px;
+    margin-top: 15px;
+}
+
+.about-card h3 { color: #0756bd; font-size: 16px; }
+
+.about-card p {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #526174;
+}
+
+.about-version {
+    text-align: center;
+    color: #718096;
+    font-size: 12px;
+    margin-top: 20px;
+}
+
+/* DARK THEME */
+
+body.dark-theme { background: #111827; color: #f1f5f9; }
+
+body.dark-theme .settings-screen,
+body.dark-theme .about-screen,
+body.dark-theme .song-card,
+body.dark-theme .bottom-player,
+body.dark-theme .side-menu {
+    background: #1f2937;
+    color: #f1f5f9;
+}
+
+body.dark-theme .settings-item { border-color: #374151; }
+
+body.dark-theme .song-info p,
+body.dark-theme .settings-item p { color: #cbd5e1; }
+
+body.dark-theme .menu-option { background: #1f2937; color: #f1f5f9; }
+
+body.dark-theme .about-card { background: #111827; }
+body.dark-theme .about-card p { color: #cbd5e1; }
+
+body.dark-theme #songCount { color: #cbd5e1; }
+
+@media (max-width: 480px) {
+    .song-card { flex-wrap: wrap; }
+    .song-actions { width: 100%; }
+    .player-controls { gap: 4px; }
+    .player-controls button { padding: 8px 6px; min-width: 30px; }
+}
+
+@media (min-width: 650px) {
+    body { max-width: 750px; margin: auto; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>MUSIC DOWNLOADER</h1>
+    <p>LISTEN . ENJOY . FORGET</p>
+</header>
+
+<div class="top-bar">
+    <button class="menu-btn" id="menuBtn">☰</button>
+    <input type="text" id="searchInput" placeholder="Search your song">
+    <button class="search-btn" id="searchBtn">Search</button>
+</div>
+
+<div class="welcome">
+    <h2>Welcome to your music world!</h2>
+    <p>Discover, listen and enjoy your favourite music.</p>
+</div>
+
+<h3 class="section-title">Explore Music</h3>
+
+<div class="categories">
+    <button class="active" data-category="All Songs">All Songs</button>
+    <button data-category="Popular">Popular</button>
+    <button data-category="Recently Added">Recently Added</button>
+
+    <button data-category="Gospel">Gospel</button>
+    <button data-category="Worship">Worship</button>
+
+    <button data-category="Malawian">Malawian</button>
+    <button data-category="International">International</button>
+    <button data-category="Indian">Indian</button>
+    <button data-category="Local">Local</button>
+
+    <button data-category="Library">♫ Library</button>
+    <button data-category="Favourites">Favourites</button>
+</div>
+<div class="library-tabs hidden" id="libraryTabs">
+    <button class="active" data-library="All Music">All Music</button>
+    <button data-library="App Downloads">App Downloads</button>
+    <button data-library="Device Music">Device Music</button>
+</div>
+
+<div id="settingsScreen" class="settings-screen hidden">
+    <button class="settings-back" id="settingsBack">← Back to Music</button>
+    <h2>⚙ Settings</h2>
+
+    <div class="settings-item">
+        <h3>Appearance</h3>
+        <p>Choose your preferred app theme.</p>
+        <label><input type="checkbox" id="darkModeToggle"> Enable Dark Mode</label>
+    </div>
+
+    <div class="settings-item">
+        <h3>Playback Preferences</h3>
+        <p>Remember your Shuffle and Repeat preferences.</p>
+        <label><input type="checkbox" id="rememberPlayback"> Remember playback preferences</label>
+    </div>
+
+    <div class="settings-item">
+        <h3>Storage</h3>
+        <p id="storageCount">Checking downloaded songs...</p>
+        <button id="refreshStorage">Refresh Storage</button>
+    </div>
+
+    <div class="settings-item">
+        <h3>Clear Downloads</h3>
+        <p>Remove all songs downloaded inside this app.</p>
+        <button id="clearDownloads">Clear Downloads</button>
+    </div>
+</div>
+
+<div id="aboutScreen" class="about-screen hidden">
+    <button class="about-back" id="aboutBack">← Back to Music</button>
+
+    <img src="developer-logo.png"
+         alt="Stonard Banda Software Developer Logo"
+         class="developer-logo">
+
+    <div class="about-brand">
+        <h2>MUSIC DOWNLOADER</h2>
+        <p>LISTEN . ENJOY . FORGET</p>
+    </div>
+
+    <div class="about-card">
+        <h3>About the App</h3>
+        <p>Discover, organize, play and manage your music in one convenient place.</p>
+        <p>Enjoy your favourite songs, create playlists, save favourites and download music for offline listening.</p>
+    </div>
+
+    <div class="about-card">
+        <h3>Developed By</h3>
+        <h2 style="color:#0756bd;">Stonard Banda</h2>
+        <p><strong>Software Developer</strong></p>
+        <p>Misanjo Village, Mulanje, Malawi</p>
+        <p>Driven by innovation and creativity, I develop digital experiences that connect people, simplify everyday tasks and bring ideas to life.</p>
+    </div>
+
+    <p class="about-version">
+        Version 1.0.0 (Development)<br><br>
+        © 2026 MUSIC DOWNLOADER
+    </p>
+</div>
+
+
+<!-- ACCOUNT SECTION -->
+
+<div id="accountSection" class="account-screen hidden">
+
+    <h2>Artist Account</h2>
+
+    <p>Sign in or create an account to upload your music.</p>
+
+    <div id="accountForms">
+
+        <div id="registerForm" class="account-form">
+
+            <h3>Create Artist Account</h3>
+
+            <label for="artistName">Artist or Stage Name</label>
+            <input type="text" id="artistName"
+                   placeholder="Enter your artist name">
+
+            <label for="registerEmail">Email Address</label>
+            <input type="email" id="registerEmail"
+                   placeholder="Enter your email">
+
+            <label for="registerPassword">Create Password</label>
+            <input type="password" id="registerPassword"
+                   placeholder="At least 6 characters">
+
+            <button onclick="registerArtist()">Create Account</button>
+
+        </div>
+
+        <div class="account-form" id="loginForm">
+
+            <h3>Already Have an Account?</h3>
+
+            <label for="loginEmail">Email Address</label>
+            <input type="email" id="loginEmail"
+                   placeholder="Enter your email">
+
+            <label for="loginPassword">Password</label>
+            <input type="password" id="loginPassword"
+                   placeholder="Enter your password">
+
+            <button onclick="loginArtist()">Sign In</button>
+
+        </div>
+
+    </div>
+
+    <p id="accountMessage"></p>
+
+    <div id="artistDashboard" class="account-dashboard"
+         style="display:none;">
+
+        <h3>Welcome, <span id="loggedArtistName"></span></h3>
+
+        <p>Your artist account is ready.</p>
+
+        <button onclick="logoutArtist()">Sign Out</button>
+
+    </div>
+
+</div>
+
+<!-- END ACCOUNT SECTION -->
+
+<div id="playlistSection" class="hidden">
+    <h3 class="section-title">My Playlists</h3>
+    <button id="createPlaylistBtn" class="search-btn">+ Create Playlist</button>
+    <div id="playlistList" class="song-list"></div>
+</div>
+
+<div class="song-list" id="songList">
+    <p class="empty-message">Loading songs...</p>
+</div>
+
+<div class="pagination-area" id="paginationArea">
+    <button id="loadMoreBtn">Load More Songs</button>
+    <p id="songCount"></p>
+</div>
+
+<div class="overlay" id="overlay"></div>
+
+<div class="side-menu" id="sideMenu">
+    <div class="menu-header">
+        <h2>Music Menu</h2>
+        <button class="close-menu" id="closeMenu">✕</button>
+    </div>
+
+    <button class="menu-option" data-page="Home">⌂ Home</button>
+    <button class="menu-option" data-page="Library">♫ Library</button>
+    <button class="menu-option" data-page="Favourites">♥ Favourites</button>
+    <button class="menu-option" data-page="Recently Played">◷ Recently Played</button>
+    <button class="menu-option" data-page="Downloads">⬇ Downloads</button>
+    <button class="menu-option" data-page="Playlists">♫ My Playlists</button>
+    <button class="menu-option" data-page="Settings">⚙ Settings</button>
+    <button class="menu-option" data-page="Account">♙ Account</button>
+    <button class="menu-option" data-page="About">ⓘ About</button>
+    <button class="menu-option" id="clearRecentBtn">Clear Recently Played</button>
+</div>
+
+<div class="bottom-player" id="bottomPlayer">
+    <div class="now-playing">
+        <div class="song-cover">♫</div>
+
+        <div class="now-playing-info">
+            <h3 id="currentSongName">No song selected</h3>
+            <p id="currentArtist">Choose a song to play</p>
+        </div>
+
+        <div class="player-controls">
+            <button id="previousBtn">⏮</button>
+            <button id="playBtn">▶</button>
+            <button id="nextBtn">⏭</button>
+            <button id="shuffleBtn">🔀</button>
+            <button id="repeatBtn">🔁</button>
+            <button class="expand-btn" id="expandBtn">⌃</button>
+        </div>
+    </div>
+
+    <div class="progress-area">
+        <div class="progress-times">
+            <span id="currentTime">0:00</span>
+            <span id="duration">0:00</span>
+        </div>
+        <input type="range" id="progressBar" min="0" max="100" value="0">
+    </div>
+
+    <div class="expanded-player" id="expandedPlayer">
+        <div class="album-art" id="expandedAlbumArt">♫</div>
+        <h2 id="expandedSongName">No song selected</h2>
+        <p id="expandedArtist">Choose a song to play</p>
+        <button class="download-btn" id="downloadBtn">Download</button>
+        <p class="download-status" id="downloadStatus"></p>
+    </div>
+</div>
+
+<audio id="audio"></audio>
+
+<script>
+
+/* GET HTML ELEMENTS */
+
+const songList = document.getElementById("songList");
+const playlistSection = document.getElementById("playlistSection");
+const playlistList = document.getElementById("playlistList");
+const createPlaylistBtn = document.getElementById("createPlaylistBtn");
+
+const searchInput = document.getElementById("searchInput");
+const searchBtn = document.getElementById("searchBtn");
+
+const audio = document.getElementById("audio");
+const playBtn = document.getElementById("playBtn");
+const shuffleBtn = document.getElementById("shuffleBtn");
+const repeatBtn = document.getElementById("repeatBtn");
+const nextBtn = document.getElementById("nextBtn");
+const previousBtn = document.getElementById("previousBtn");
+const progressBar = document.getElementById("progressBar");
+
+const currentSongName = document.getElementById("currentSongName");
+const currentArtist = document.getElementById("currentArtist");
+const expandedSongName = document.getElementById("expandedSongName");
+const expandedArtist = document.getElementById("expandedArtist");
+
+const currentTime = document.getElementById("currentTime");
+const duration = document.getElementById("duration");
+
+const downloadBtn = document.getElementById("downloadBtn");
+const downloadStatus = document.getElementById("downloadStatus");
+
+const sideMenu = document.getElementById("sideMenu");
+const overlay = document.getElementById("overlay");
+const menuBtn = document.getElementById("menuBtn");
+const closeMenu = document.getElementById("closeMenu");
+const expandBtn = document.getElementById("expandBtn");
+const expandedPlayer = document.getElementById("expandedPlayer");
+const clearRecentBtn = document.getElementById("clearRecentBtn");
+const libraryTabs = document.getElementById("libraryTabs");
+const bottomPlayer = document.getElementById("bottomPlayer");
+
+const topBar = document.querySelector(".top-bar");
+const welcome = document.querySelector(".welcome");
+const sectionTitle = document.querySelector(".section-title");
+const categoriesArea = document.querySelector(".categories");
+
+const aboutScreen = document.getElementById("aboutScreen");
+const accountSection = document.getElementById("accountSection");
+const aboutBack = document.getElementById("aboutBack");
+
+const settingsScreen = document.getElementById("settingsScreen");
+const settingsBack = document.getElementById("settingsBack");
+const darkModeToggle = document.getElementById("darkModeToggle");
+const rememberPlayback = document.getElementById("rememberPlayback");
+const storageCount = document.getElementById("storageCount");
+const refreshStorage = document.getElementById("refreshStorage");
+const clearDownloads = document.getElementById("clearDownloads");
+
+const loadMoreBtn = document.getElementById("loadMoreBtn");
+const songCount = document.getElementById("songCount");
+
+const SONGS_PER_PAGE = 30;
+let displayedSongs = 0;
+let currentFilteredSongs = [];
+
+/* APP DATA */
+
+let songs = [];
+let selectedSong = null;
+let currentPlaylist = [];
+let currentAudioURL = null;
+
+let playlists = JSON.parse(localStorage.getItem("playlists") || "[]");
+let favourites = JSON.parse(localStorage.getItem("favourites") || "[]");
+let recentSongs = JSON.parse(localStorage.getItem("recentSongs") || "[]");
+
+let selectedCategory = "All Songs";
+let selectedLibrary = "All Music";
+
+let savedSettings = JSON.parse(localStorage.getItem("appSettings") || "{}");
+
+let shuffleEnabled = savedSettings.shuffleEnabled || false;
+let musicDB;
+
+/* SUPABASE DATABASE */
+
+const SUPABASE_URL = "https://bpvxthfdrsfuofxdhlbk.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_NKuiAuwH-wgRqCCjx7mYnw_QYu3zupz";
+
+/* LOCAL DOWNLOAD DATABASE */
+
+const dbReady = new Promise(function(resolve, reject) {
+
+    if (!window.indexedDB) {
+        reject(new Error("IndexedDB is not supported."));
+        return;
+    }
+
+    const dbRequest = indexedDB.open("MusicDownloaderDB", 1);
+
+    dbRequest.onupgradeneeded = function(event) {
+
+        const database = event.target.result;
+
+        if (!database.objectStoreNames.contains("downloads")) {
+            database.createObjectStore("downloads", { keyPath: "file" });
+        }
+    };
+
+    dbRequest.onsuccess = function(event) {
+        musicDB = event.target.result;
+        resolve(musicDB);
+    };
+
+    dbRequest.onerror = function() {
+        reject(dbRequest.error);
+    };
+});
+
+/* SETTINGS */
+
+function saveSettings() {
+    localStorage.setItem("appSettings", JSON.stringify(savedSettings));
+}
+
+if (savedSettings.darkMode) {
+    document.body.classList.add("dark-theme");
+    darkModeToggle.checked = true;
+}
+
+rememberPlayback.checked = savedSettings.rememberPlayback || false;
+
+darkModeToggle.addEventListener("change", function() {
+
+    document.body.classList.toggle("dark-theme", darkModeToggle.checked);
+
+    savedSettings.darkMode = darkModeToggle.checked;
+    saveSettings();
+});
+
+rememberPlayback.addEventListener("change", function() {
+
+    savedSettings.rememberPlayback = rememberPlayback.checked;
+    saveSettings();
+});
+
+/* FAVOURITES */
+
+function saveFavourites() {
+    localStorage.setItem("favourites", JSON.stringify(favourites));
+}
+
+/* RECENTLY PLAYED */
+
+function saveRecentlyPlayed(song) {
+
+    recentSongs = recentSongs.filter(function(file) {
+        return file !== song.file;
+    });
+
+    recentSongs.unshift(song.file);
+    recentSongs = recentSongs.slice(0, 20);
+
+    localStorage.setItem("recentSongs", JSON.stringify(recentSongs));
+}
+
+/* SAVE DOWNLOADED SONG */
+
+async function saveDownloadedSong(song, blob) {
+
+    const database = await dbReady;
+
+    return new Promise(function(resolve, reject) {
+
+        const transaction = database.transaction("downloads", "readwrite");
+        const store = transaction.objectStore("downloads");
+
+        store.put({
+            file: song.file,
+            name: song.name,
+            artist: song.artist,
+            category: song.category,
+            popular: song.popular === true,
+            audio: blob
+        });
+
+        transaction.oncomplete = resolve;
+        transaction.onerror = function() {
+            reject(transaction.error);
+        };
+    });
+}
+
+/* GET DOWNLOADED SONGS */
+
+async function getDownloadedSongs() {
+
+    const database = await dbReady;
+
+    return new Promise(function(resolve, reject) {
+
+        const transaction = database.transaction("downloads", "readonly");
+        const request = transaction.objectStore("downloads").getAll();
+
+        request.onsuccess = function() {
+            resolve(request.result);
+        };
+
+        request.onerror = function() {
+            reject(request.error);
+        };
+    });
+}
+
+/* GET LIBRARY SONGS */
+
+
+/* GET LIBRARY SONGS */
+
+async function getLibrarySongs(library) {
+
+    // App Downloads: show only songs downloaded in this app
+    if (library === "App Downloads") {
+        return await getDownloadedSongs();
+    }
+
+    // All Music: show downloaded songs only
+    if (library === "All Music") {
+        return await getDownloadedSongs();
+    }
+
+    return [];
+}
+
+/* STORAGE COUNT */
+
+async function updateStorageCount() {
+
+    try {
+        const downloaded = await getDownloadedSongs();
+        storageCount.textContent = downloaded.length + " songs downloaded";
+
+    } catch (error) {
+        storageCount.textContent = "Could not check storage.";
+    }
+}
+
+refreshStorage.addEventListener("click", updateStorageCount);
+
+/* CLEAR DOWNLOADS */
+
+clearDownloads.addEventListener("click", async function() {
+
+    if (!confirm("Are you sure you want to delete all app downloads?")) {
+        return;
+    }
+
+    try {
+
+        const database = await dbReady;
+
+        await new Promise(function(resolve, reject) {
+
+            const transaction = database.transaction("downloads", "readwrite");
+            transaction.objectStore("downloads").clear();
+
+            transaction.oncomplete = resolve;
+            transaction.onerror = function() {
+                reject(transaction.error);
+            };
+        });
+
+        alert("All app downloads have been cleared.");
+        updateStorageCount();
+
+        if (selectedCategory === "Library" ||
+            selectedCategory === "Downloads") {
+            showFilteredSongs(songs);
+        }
+
+    } catch (error) {
+        console.error(error);
+        alert("Could not clear downloads.");
+    }
+});
+
+/* CREATE ONE SONG CARD */
+
+function createSongCard(song) {
+
+    const card = document.createElement("div");
+    card.className = "song-card";
+
+    const icon = document.createElement("div");
+    icon.className = "song-cover";
+    icon.textContent = "♫";
+
+    const info = document.createElement("div");
+    info.className = "song-info";
+
+    const name = document.createElement("h3");
+    name.textContent = song.name;
+
+    const artist = document.createElement("p");
+    artist.textContent = song.artist;
+
+    info.appendChild(name);
+    info.appendChild(artist);
+
+    const actions = document.createElement("div");
+    actions.className = "song-actions";
+
+    const playSongBtn = document.createElement("button");
+    playSongBtn.textContent = "▶";
+
+    playSongBtn.addEventListener("click", function() {
+        playSong(song);
+    });
+
+    const favouriteBtn = document.createElement("button");
+
+    favouriteBtn.textContent =
+        favourites.includes(song.file) ? "♥" : "♡";
+
+    if (favourites.includes(song.file)) {
+        favouriteBtn.classList.add("favourite");
+    }
+
+    favouriteBtn.addEventListener("click", function() {
+
+        if (favourites.includes(song.file)) {
+
+            favourites = favourites.filter(function(file) {
+                return file !== song.file;
+            });
+
+        } else {
+            favourites.push(song.file);
+        }
+
+        saveFavourites();
+        showFilteredSongs(songs);
+    });
+
+    const addToPlaylistBtn = document.createElement("button");
+    addToPlaylistBtn.textContent = "＋ Playlist";
+
+    addToPlaylistBtn.addEventListener("click", function() {
+
+        if (playlists.length === 0) {
+            alert("Create a playlist first.");
+            return;
+        }
+
+        let message = "Choose a playlist:\n";
+
+        playlists.forEach(function(playlist, index) {
+            message += (index + 1) + ". " + playlist.name + "\n";
+        });
+
+        const choice = prompt(message);
+
+        if (choice === null || choice.trim() === "") return;
+
+        const playlistIndex = Number(choice) - 1;
+
+        if (!Number.isInteger(playlistIndex) ||
+            playlistIndex < 0 ||
+            playlistIndex >= playlists.length) {
+
+            alert("Invalid playlist selection.");
+            return;
+        }
+
+        const selectedPlaylist = playlists[playlistIndex];
+
+        const alreadyAdded = selectedPlaylist.songs.some(function(item) {
+            return item.file === song.file;
+        });
+
+        if (alreadyAdded) {
+            alert("This song is already in that playlist.");
+            return;
+        }
+
+        selectedPlaylist.songs.push({
+            file: song.file,
+            name: song.name,
+            artist: song.artist
+        });
+
+        localStorage.setItem("playlists", JSON.stringify(playlists));
+
+        alert("Song added to " + selectedPlaylist.name + "!");
+    });
+
+    actions.appendChild(playSongBtn);
+    actions.appendChild(favouriteBtn);
+    actions.appendChild(addToPlaylistBtn);
+
+    card.appendChild(icon);
+    card.appendChild(info);
+    card.appendChild(actions);
+
+    return card;
+}
+
+/* DISPLAY THE NEXT 30 SONGS */
+
+function displayNextSongs() {
+
+    const start = displayedSongs;
+    const end = Math.min(
+        displayedSongs + SONGS_PER_PAGE,
+        currentFilteredSongs.length
+    );
+
+    for (let i = start; i < end; i++) {
+        const card = createSongCard(currentFilteredSongs[i]);
+        songList.appendChild(card);
+    }
+
+    displayedSongs = end;
+
+    songCount.textContent =
+        "Showing " + displayedSongs + " of " +
+        currentFilteredSongs.length + " songs";
+
+    if (displayedSongs < currentFilteredSongs.length) {
+        loadMoreBtn.style.display = "inline-block";
+    } else {
+        loadMoreBtn.style.display = "none";
+    }
+}
+
+/* LOAD MORE BUTTON */
+
+loadMoreBtn.addEventListener("click", function() {
+
+    loadMoreBtn.disabled = true;
+    loadMoreBtn.textContent = "Loading...";
+
+    displayNextSongs();
+
+    loadMoreBtn.disabled = false;
+    loadMoreBtn.textContent = "Load More Songs";
+});
+
+
+/* DISPLAY FILTERED SONGS */
+
+async function showFilteredSongs(list, isSearchResult) {
+
+    songList.innerHTML = "";
+    loadMoreBtn.style.display = "none";
+    songCount.textContent = "";
+
+    let filteredSongs = list;
+
+    try {
+
+        if (!isSearchResult && selectedCategory === "Library") {
+
+            if (selectedLibrary === "Device Music") {
+
+                songList.innerHTML =
+                    '<p class="empty-message">Device music will be available when this project becomes an Android app.</p>';
+
+                currentPlaylist = [];
+                currentFilteredSongs = [];
+                return;
+            }
+
+            filteredSongs = await getLibrarySongs(selectedLibrary);
+
+        } else if (!isSearchResult && selectedCategory === "Downloads") {
+
+            filteredSongs = await getDownloadedSongs();
+
+        } else if (!isSearchResult && selectedCategory === "Favourites") {
+
+            const downloadedSongs = await getDownloadedSongs();
+            const allAvailable = songs.slice();
+
+            downloadedSongs.forEach(function(downloaded) {
+
+                const index = allAvailable.findIndex(function(song) {
+                    return song.file === downloaded.file;
+                });
+
+                if (index !== -1) {
+                    allAvailable[index] = downloaded;
+                } else {
+                    allAvailable.push(downloaded);
+                }
+            });
+
+            filteredSongs = allAvailable.filter(function(song) {
+                return favourites.includes(song.file);
+            });
+
+        } else if (!isSearchResult &&
+                   selectedCategory === "Recently Played") {
+
+            const downloadedSongs = await getDownloadedSongs();
+            const allAvailable = songs.slice();
+
+            downloadedSongs.forEach(function(downloaded) {
+
+                const index = allAvailable.findIndex(function(song) {
+                    return song.file === downloaded.file;
+                });
+
+                if (index !== -1) {
+                    allAvailable[index] = downloaded;
+                } else {
+                    allAvailable.push(downloaded);
+                }
+            });
+
+            filteredSongs = recentSongs.map(function(file) {
+
+                return allAvailable.find(function(song) {
+                    return song.file === file;
+                });
+
+            }).filter(Boolean);
+
+        } else if (!isSearchResult && selectedCategory === "Recently Added") {
+
+            const sevenDaysAgo = Date.now() - (7 * 24 * 60 * 60 * 1000);
+
+            filteredSongs = songs.filter(function(song) {
+
+                const uploadDate = new Date(song.createdAt).getTime();
+
+                return Number.isFinite(uploadDate) &&
+                       uploadDate >= sevenDaysAgo;
+            });
+
+            filteredSongs.sort(function(a, b) {
+                return new Date(b.createdAt) - new Date(a.createdAt);
+            });
+
+        } else if (!isSearchResult && selectedCategory === "Malawian") {
+
+            filteredSongs = songs.filter(function(song) {
+                return (song.country || "").toLowerCase() === "malawi";
+            });
+
+        } else if (!isSearchResult && selectedCategory === "Indian") {
+
+            filteredSongs = songs.filter(function(song) {
+                return (song.country || "").toLowerCase() === "india";
+            });
+
+        } else if (!isSearchResult && selectedCategory === "International") {
+
+            filteredSongs = songs.filter(function(song) {
+
+                const country = (song.country || "").toLowerCase();
+
+                return country !== "" &&
+                       country !== "malawi" &&
+                       country !== "india";
+            });
+
+        } else if (!isSearchResult && selectedCategory === "Local") {
+
+            filteredSongs = songs.filter(function(song) {
+                return song.localFeatured === true;
+            });
+
+        } else if (!isSearchResult && selectedCategory !== "All Songs") {
+
+            filteredSongs = songs.filter(function(song) {
+
+                if (selectedCategory === "Popular") {
+                    return song.popular === true;
+                }
+
+                return song.category === selectedCategory;
+            });
+        }
+
+    } catch (error) {
+
+        console.error(error);
+
+        songList.innerHTML =
+            '<p class="empty-message">Could not load music. Please try again.</p>';
+
+        return;
+    }
+
+    currentPlaylist = filteredSongs;
+    currentFilteredSongs = filteredSongs;
+    displayedSongs = 0;
+
+    if (filteredSongs.length === 0) {
+
+        songList.innerHTML =
+            '<p class="empty-message">No songs found here.</p>';
+
+        return;
+    }
+
+    displayNextSongs();
+}
+
+
+/* SHUFFLE SONG ORDER */
+
+function shuffleSongOrder(songArray) {
+
+    const shuffled = songArray.slice();
+
+    for (let i = shuffled.length - 1; i > 0; i--) {
+
+        const randomIndex = Math.floor(Math.random() * (i + 1));
+
+        const temporary = shuffled[i];
+
+        shuffled[i] = shuffled[randomIndex];
+
+        shuffled[randomIndex] = temporary;
+    }
+
+    return shuffled;
+}
+    
+/* LOAD SONGS FROM SUPABASE */
+
+async function loadSongsFromSupabase() {
+
+    try {
+
+        const response = await fetch(
+            SUPABASE_URL +
+       "/rest/v1/songs?select=id,title,artist,category,audio_url,is_published,popular,country,location,local_featured,uploader_name,created_at&is_published=eq.true&order=id.asc",
+            {
+                headers: {
+                    "apikey": SUPABASE_KEY,
+                    "Authorization": "Bearer " + SUPABASE_KEY
+                }
+            }
+        );
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(response.status + " - " + errorText);
+        }
+
+        const data = await response.json();
+
+        songs = data.map(function(song) {
+    return {
+        id: song.id,
+        name: song.title,
+        artist: song.artist,
+        category: song.category,
+        popular: song.popular === true,
+        file: song.audio_url,
+
+        country: song.country,
+        location: song.location,
+        localFeatured: song.local_featured === true,
+        uploaderName: song.uploader_name,
+        createdAt: song.created_at
+    };
+});
+
+        songs = shuffleSongOrder(songs);
+
+showFilteredSongs(songs);
+    } catch (error) {
+
+        console.error("Supabase error:", error);
+
+        songList.innerHTML =
+            '<p class="empty-message">Loading failed: ' +
+            error.message + '</p>';
+    }
+}
+
+loadSongsFromSupabase();
+
+/* PLAY SONG */
+
+function playSong(song) {
+
+    selectedSong = song;
+
+    if (currentAudioURL) {
+        URL.revokeObjectURL(currentAudioURL);
+        currentAudioURL = null;
+    }
+
+    if (song.audio) {
+        currentAudioURL = URL.createObjectURL(song.audio);
+        audio.src = currentAudioURL;
+    } else {
+        audio.src = song.file;
+    }
+
+    audio.load();
+
+    audio.play().then(function() {
+        playBtn.textContent = "Ⅱ";
+    }).catch(function(error) {
+        console.error("Playback error:", error);
+        playBtn.textContent = "▶";
+    });
+
+    currentSongName.textContent = song.name;
+    currentArtist.textContent = song.artist;
+
+    expandedSongName.textContent = song.name;
+    expandedArtist.textContent = song.artist;
+
+    document.getElementById("expandedAlbumArt").textContent = "♫";
+    document.getElementById("expandedAlbumArt").style.backgroundImage = "none";
+
+    progressBar.value = 0;
+    currentTime.textContent = "0:00";
+    duration.textContent = "0:00";
+
+    downloadStatus.textContent = "";
+
+    saveRecentlyPlayed(song);
+}
+
+/* NEXT SONG */
+
+nextBtn.addEventListener("click", function() {
+
+    if (!selectedSong || currentPlaylist.length === 0) return;
+
+    const currentIndex = currentPlaylist.findIndex(function(song) {
+        return song.file === selectedSong.file;
+    });
+
+    const nextIndex =
+        (currentIndex + 1) % currentPlaylist.length;
+
+    playSong(currentPlaylist[nextIndex]);
+});
+
+/* PREVIOUS SONG */
+
+previousBtn.addEventListener("click", function() {
+
+    if (!selectedSong || currentPlaylist.length === 0) return;
+
+    const currentIndex = currentPlaylist.findIndex(function(song) {
+        return song.file === selectedSong.file;
+    });
+
+    const previousIndex =
+        (currentIndex - 1 + currentPlaylist.length) %
+        currentPlaylist.length;
+
+    playSong(currentPlaylist[previousIndex]);
+});
+
+/* PLAY AND PAUSE */
+
+playBtn.addEventListener("click", function() {
+
+    if (!selectedSong) return;
+
+    if (audio.paused) {
+
+        audio.play().catch(function(error) {
+            console.error("Playback error:", error);
+        });
+
+        saveRecentlyPlayed(selectedSong);
+
+    } else {
+        audio.pause();
+    }
+});
+
+audio.addEventListener("play", function() {
+    playBtn.textContent = "Ⅱ";
+});
+
+audio.addEventListener("pause", function() {
+    playBtn.textContent = "▶";
+});
+
+/* FORMAT TIME */
+
+function formatTime(seconds) {
+
+    if (!Number.isFinite(seconds)) return "0:00";
+
+    const min = Math.floor(seconds / 60);
+    const sec = Math.floor(seconds % 60);
+
+    return min + ":" + (sec < 10 ? "0" : "") + sec;
+}
+
+/* PROGRESS BAR */
+
+audio.addEventListener("timeupdate", function() {
+
+    if (!Number.isFinite(audio.duration)) return;
+
+    const progress = (audio.currentTime / audio.duration) * 100;
+
+    progressBar.value = progress;
+
+    currentTime.textContent = formatTime(audio.currentTime);
+    duration.textContent = formatTime(audio.duration);
+});
+
+audio.addEventListener("loadedmetadata", function() {
+    duration.textContent = formatTime(audio.duration);
+});
+
+progressBar.addEventListener("input", function() {
+
+    if (Number.isFinite(audio.duration)) {
+        audio.currentTime =
+            (progressBar.value / 100) * audio.duration;
+    }
+});
+
+/* AUTOMATIC NEXT SONG */
+
+audio.addEventListener("ended", function() {
+
+    progressBar.value = 0;
+    currentTime.textContent = "0:00";
+
+    if (audio.loop || currentPlaylist.length <= 1) return;
+
+    if (shuffleEnabled) {
+
+        const availableSongs = currentPlaylist.filter(function(song) {
+            return song.file !== selectedSong.file;
+        });
+
+        const randomIndex = Math.floor(
+            Math.random() * availableSongs.length
+        );
+
+        playSong(availableSongs[randomIndex]);
+
+    } else {
+
+        const currentIndex = currentPlaylist.findIndex(function(song) {
+            return song.file === selectedSong.file;
+        });
+
+        const nextIndex =
+            (currentIndex + 1) % currentPlaylist.length;
+
+        playSong(currentPlaylist[nextIndex]);
+    }
+});
+
+/* SHUFFLE BUTTON */
+
+shuffleBtn.addEventListener("click", function() {
+
+    shuffleEnabled = !shuffleEnabled;
+
+    shuffleBtn.style.background =
+        shuffleEnabled ? "#14834a" : "#0756bd";
+
+    if (rememberPlayback.checked) {
+        savedSettings.shuffleEnabled = shuffleEnabled;
+        saveSettings();
+    }
+});
+
+/* REPEAT BUTTON */
+
+repeatBtn.addEventListener("click", function() {
+
+    audio.loop = !audio.loop;
+
+    repeatBtn.style.background =
+        audio.loop ? "#14834a" : "#0756bd";
+
+    if (rememberPlayback.checked) {
+        savedSettings.repeatEnabled = audio.loop;
+        saveSettings();
+    }
+});
+
+/* RESTORE PLAYBACK PREFERENCES */
+
+if (rememberPlayback.checked) {
+
+    audio.loop = savedSettings.repeatEnabled || false;
+
+    repeatBtn.style.background =
+        audio.loop ? "#14834a" : "#0756bd";
+
+    shuffleBtn.style.background =
+        shuffleEnabled ? "#14834a" : "#0756bd";
+}
+
+
+/* SEARCH */
+
+async function searchSongs() {
+
+    const searchText = searchInput.value.toLowerCase().trim();
+
+    let availableSongs = songs;
+
+    try {
+
+        if (selectedCategory === "Library") {
+
+            if (selectedLibrary === "Device Music") {
+
+                songList.innerHTML =
+                    '<p class="empty-message">Device music will be available when this project becomes an Android app.</p>';
+
+                loadMoreBtn.style.display = "none";
+                songCount.textContent = "";
+                return;
+            }
+
+            availableSongs = await getLibrarySongs(selectedLibrary);
+
+        } else if (selectedCategory === "Downloads") {
+
+            availableSongs = await getDownloadedSongs();
+
+        } else if (selectedCategory === "Favourites") {
+
+            availableSongs = songs.filter(function(song) {
+                return favourites.includes(song.file);
+            });
+
+        } else if (selectedCategory === "Popular") {
+
+            availableSongs = songs.filter(function(song) {
+                return song.popular === true;
+            });
+
+        } else if (selectedCategory === "Recently Added") {
+
+            const sevenDaysAgo =
+                Date.now() - (7 * 24 * 60 * 60 * 1000);
+
+            availableSongs = songs.filter(function(song) {
+                return song.createdAt &&
+                    new Date(song.createdAt).getTime() >= sevenDaysAgo;
+            });
+
+        } else if (selectedCategory === "Malawian") {
+
+            availableSongs = songs.filter(function(song) {
+                return (song.country || "").toLowerCase() === "malawi";
+            });
+
+        } else if (selectedCategory === "Indian") {
+
+            availableSongs = songs.filter(function(song) {
+                return (song.country || "").toLowerCase() === "india";
+            });
+
+        } else if (selectedCategory === "International") {
+
+            availableSongs = songs.filter(function(song) {
+
+                const country = (song.country || "").toLowerCase();
+
+                return country !== "" &&
+                    country !== "malawi" &&
+                    country !== "india";
+            });
+
+        } else if (selectedCategory === "Local") {
+
+            availableSongs = songs.filter(function(song) {
+                return song.localFeatured === true;
+            });
+
+        } else if (selectedCategory === "Gospel" ||
+                   selectedCategory === "Worship") {
+
+            availableSongs = songs.filter(function(song) {
+                return song.category === selectedCategory;
+            });
+        }
+
+        const results = availableSongs.filter(function(song) {
+
+            return song.name.toLowerCase().includes(searchText) ||
+                song.artist.toLowerCase().includes(searchText);
+
+        });
+
+        showFilteredSongs(results, true);
+
+    } catch (error) {
+
+        console.error(error);
+
+        songList.innerHTML =
+            '<p class="empty-message">Could not search music. Please try again.</p>';
+    }
+}
+
+searchBtn.addEventListener("click", searchSongs);
+searchInput.addEventListener("input", searchSongs);
+
+/* CATEGORY BUTTONS */
+
+const categoryButtons = document.querySelectorAll(".categories button");
+
+function updateCategoryButtons() {
+
+    categoryButtons.forEach(function(button) {
+
+        button.classList.remove("active");
+
+        if (button.dataset.category === selectedCategory) {
+            button.classList.add("active");
+        }
+    });
+
+    libraryTabs.classList.toggle(
+        "hidden",
+        selectedCategory !== "Library"
+    );
+}
+
+categoryButtons.forEach(function(button) {
+
+    button.addEventListener("click", function() {
+
+        showMusicScreen();
+
+        selectedCategory = button.dataset.category;
+        searchInput.value = "";
+
+        updateCategoryButtons();
+        showFilteredSongs(songs);
+    });
+});
+
+/* LIBRARY TABS */
+
+const libraryButtons = document.querySelectorAll(".library-tabs button");
+
+libraryButtons.forEach(function(button) {
+
+    button.addEventListener("click", function() {
+
+        selectedLibrary = button.dataset.library;
+        searchInput.value = "";
+
+        libraryButtons.forEach(function(tab) {
+            tab.classList.remove("active");
+        });
+
+        button.classList.add("active");
+
+        showFilteredSongs(songs);
+    });
+});
+
+/* SIDE MENU */
+
+function openSideMenu() {
+    sideMenu.classList.add("open");
+    overlay.classList.add("show");
+}
+
+function closeSideMenu() {
+    sideMenu.classList.remove("open");
+    overlay.classList.remove("show");
+}
+
+menuBtn.addEventListener("click", openSideMenu);
+closeMenu.addEventListener("click", closeSideMenu);
+overlay.addEventListener("click", closeSideMenu);
+
+/* SHOW NORMAL MUSIC SCREEN */
+
+
+function showMusicScreen() {
+
+    settingsScreen.classList.add("hidden");
+    aboutScreen.classList.add("hidden");
+    accountSection.classList.add("hidden");
+
+    topBar.classList.remove("hidden");
+    bottomPlayer.classList.remove("hidden");
+
+    playlistSection.classList.add("hidden");
+    songList.classList.remove("hidden");
+    document.getElementById("paginationArea").classList.remove("hidden");
+
+    welcome.classList.remove("hidden");
+    sectionTitle.classList.remove("hidden");
+    categoriesArea.classList.remove("hidden");
+
+    updateCategoryButtons();
+    showFilteredSongs(songs);
+}
+    
+/* MENU OPTIONS */
+
+document.querySelectorAll(".menu-option[data-page]").forEach(function(button) {
+
+    button.addEventListener("click", function() {
+
+        const page = button.dataset.page;
+
+        closeSideMenu();
+        searchInput.value = "";
+
+        showMusicScreen();
+
+        if (page === "Home") {
+
+            selectedCategory = "All Songs";
+
+        } else if (page === "Library") {
+
+            selectedCategory = "Library";
+            selectedLibrary = "All Music";
+
+            libraryButtons.forEach(function(tab) {
+                tab.classList.toggle(
+                    "active",
+                    tab.dataset.library === "All Music"
+                );
+            });
+
+        } else if (page === "Favourites") {
+
+            selectedCategory = "Favourites";
+
+        } else if (page === "Recently Played") {
+
+            selectedCategory = "Recently Played";
+
+        } else if (page === "Downloads") {
+
+            selectedCategory = "Downloads";
+
+        } else if (page === "Playlists") {
+
+            songList.classList.add("hidden");
+            document.getElementById("paginationArea").classList.add("hidden");
+            libraryTabs.classList.add("hidden");
+            playlistSection.classList.remove("hidden");
+
+            showPlaylists();
+            return;
+
+        } else if (page === "Settings") {
+
+            welcome.classList.add("hidden");
+            sectionTitle.classList.add("hidden");
+            categoriesArea.classList.add("hidden");
+
+            libraryTabs.classList.add("hidden");
+            playlistSection.classList.add("hidden");
+            songList.classList.add("hidden");
+            document.getElementById("paginationArea").classList.add("hidden");
+
+            settingsScreen.classList.remove("hidden");
+            bottomPlayer.classList.add("hidden");
+
+            updateStorageCount();
+            return;
+
+} else if (page === "Account") {
+
+    welcome.classList.add("hidden");
+    sectionTitle.classList.add("hidden");
+    categoriesArea.classList.add("hidden");
+
+    libraryTabs.classList.add("hidden");
+    playlistSection.classList.add("hidden");
+    songList.classList.add("hidden");
+    document.getElementById("paginationArea").classList.add("hidden");
+
+    settingsScreen.classList.add("hidden");
+    aboutScreen.classList.add("hidden");
+
+    topBar.classList.add("hidden");
+    bottomPlayer.classList.add("hidden");
+
+    accountSection.classList.remove("hidden");
+
+    const savedUser = localStorage.getItem("artistUser");
+
+    if (savedUser) {
+        try {
+            showArtistDashboard(JSON.parse(savedUser));
+        } catch (error) {
+            localStorage.removeItem("artistUser");
+        }
+    }
+
+    return;
+        } else if (page === "About") {
+
+            welcome.classList.add("hidden");
+            sectionTitle.classList.add("hidden");
+            categoriesArea.classList.add("hidden");
+
+            libraryTabs.classList.add("hidden");
+            playlistSection.classList.add("hidden");
+            songList.classList.add("hidden");
+            document.getElementById("paginationArea").classList.add("hidden");
+            settingsScreen.classList.add("hidden");
+
+            topBar.classList.add("hidden");
+            bottomPlayer.classList.add("hidden");
+
+            aboutScreen.classList.remove("hidden");
+            return;
+        }
+
+        updateCategoryButtons();
+        showFilteredSongs(songs);
+    });
+});
+
+/* BACK BUTTONS */
+
+settingsBack.addEventListener("click", function() {
+    showMusicScreen();
+});
+
+aboutBack.addEventListener("click", function() {
+    showMusicScreen();
+});
+
+/* CLEAR RECENTLY PLAYED */
+
+clearRecentBtn.addEventListener("click", function(event) {
+
+    event.stopPropagation();
+
+    if (confirm("Are you sure you want to clear Recently Played?")) {
+
+        recentSongs = [];
+
+        localStorage.setItem(
+            "recentSongs",
+            JSON.stringify(recentSongs)
+        );
+
+        if (selectedCategory === "Recently Played") {
+            showFilteredSongs(songs);
+        }
+
+        alert("Recently Played has been cleared.");
+    }
+
+    closeSideMenu();
+});
+
+/* EXPAND PLAYER */
+
+expandBtn.addEventListener("click", function() {
+
+    expandedPlayer.classList.toggle("show");
+
+    expandBtn.textContent =
+        expandedPlayer.classList.contains("show") ? "⌄" : "⌃";
+});
+
+/* DOWNLOAD FILE */
+
+async function downloadFile(blob, song) {
+
+    await saveDownloadedSong(song, blob);
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = song.name + "." + (
+        song.file.split(".").pop().split("?")[0] || "mp3"
+    );
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    setTimeout(function() {
+        URL.revokeObjectURL(url);
+    }, 2000);
+}
+
+/* DOWNLOAD SONG */
+
+downloadBtn.addEventListener("click", async function() {
+
+    if (!selectedSong) {
+        alert("Please select a song first.");
+        return;
+    }
+
+    downloadStatus.textContent = "Preparing download...";
+    downloadBtn.disabled = true;
+
+    try {
+
+        let blob;
+
+        if (selectedSong.audio) {
+
+            blob = selectedSong.audio;
+
+        } else {
+
+            const response = await fetch(selectedSong.file);
+
+            if (!response.ok) {
+                throw new Error("Download failed.");
+            }
+
+            blob = await response.blob();
+        }
+
+        await downloadFile(blob, selectedSong);
+
+        downloadStatus.textContent = "Download completed!";
+
+        expandedPlayer.classList.remove("show");
+        expandBtn.textContent = "⌃";
+
+        if (selectedCategory === "Downloads" ||
+            selectedCategory === "Library") {
+            showFilteredSongs(songs);
+        }
+
+        updateStorageCount();
+
+    } catch (error) {
+
+        console.error(error);
+
+        downloadStatus.textContent =
+            "Download failed. Please try again.";
+
+    } finally {
+        downloadBtn.disabled = false;
+    }
+});
+
+/* PLAYLISTS */
+
+function showPlaylists() {
+
+    playlistList.innerHTML = "";
+
+    if (playlists.length === 0) {
+
+        const message = document.createElement("p");
+        message.className = "empty-message";
+        message.textContent = "You have not created any playlists yet.";
+
+        playlistList.appendChild(message);
+        return;
+    }
+
+    playlists.forEach(function(playlist, index) {
+
+        const row = document.createElement("div");
+        row.className = "song-card";
+
+        const openButton = document.createElement("button");
+
+        openButton.textContent =
+            playlist.name + " (" + playlist.songs.length + " songs)";
+
+        openButton.className = "menu-option";
+        openButton.style.width = "auto";
+        openButton.style.flex = "1";
+
+        openButton.addEventListener("click", function() {
+            showPlaylistSongs(index);
+        });
+
+        const renameButton = document.createElement("button");
+        renameButton.textContent = "✎";
+        renameButton.className = "search-btn";
+
+        renameButton.addEventListener("click", function() {
+
+            const newName = prompt(
+                "Enter the new playlist name:",
+                playlist.name
+            );
+
+            if (newName && newName.trim() !== "") {
+
+                playlist.name = newName.trim();
+
+                localStorage.setItem(
+                    "playlists",
+                    JSON.stringify(playlists)
+                );
+
+                showPlaylists();
+            }
+        });
+
+        const deleteButton = document.createElement("button");
+        deleteButton.textContent = "Delete";
+        deleteButton.className = "search-btn";
+
+        deleteButton.addEventListener("click", function() {
+
+            if (confirm("Are you sure you want to delete " + playlist.name + "?")) {
+
+                playlists.splice(index, 1);
+
+                localStorage.setItem(
+                    "playlists",
+                    JSON.stringify(playlists)
+                );
+
+                showPlaylists();
+            }
+        });
+
+        row.appendChild(openButton);
+        row.appendChild(renameButton);
+        row.appendChild(deleteButton);
+
+        playlistList.appendChild(row);
+    });
+}
+
+/* OPEN A PLAYLIST */
+
+async function showPlaylistSongs(index) {
+
+    const playlist = playlists[index];
+
+    playlistList.innerHTML = "";
+
+    const backButton = document.createElement("button");
+    backButton.textContent = "← Back to Playlists";
+    backButton.className = "search-btn";
+
+    backButton.addEventListener("click", showPlaylists);
+
+    playlistList.appendChild(backButton);
+
+    const heading = document.createElement("h3");
+    heading.textContent = playlist.name;
+
+    playlistList.appendChild(heading);
+
+    if (playlist.songs.length === 0) {
+
+        const message = document.createElement("p");
+        message.className = "empty-message";
+        message.textContent = "This playlist is empty. Add some songs!";
+
+        playlistList.appendChild(message);
+        return;
+    }
+
+    try {
+
+        const downloadedSongs = await getDownloadedSongs();
+
+        playlist.songs.forEach(function(item) {
+
+            const card = document.createElement("div");
+            card.className = "song-card";
+
+            const info = document.createElement("div");
+            info.className = "song-info";
+
+            const name = document.createElement("h3");
+            name.textContent = item.name;
+
+            const artist = document.createElement("p");
+            artist.textContent = item.artist;
+
+            info.appendChild(name);
+            info.appendChild(artist);
+
+            const playPlaylistSongBtn = document.createElement("button");
+            playPlaylistSongBtn.textContent = "▶";
+            playPlaylistSongBtn.className = "search-btn";
+
+            playPlaylistSongBtn.addEventListener("click", function() {
+
+                currentPlaylist = playlist.songs.map(function(playlistItem) {
+
+                    return songs.find(function(track) {
+                        return track.file === playlistItem.file;
+                    }) || downloadedSongs.find(function(track) {
+                        return track.file === playlistItem.file;
+                    });
+
+                }).filter(Boolean);
+
+                const song = currentPlaylist.find(function(track) {
+                    return track.file === item.file;
+                });
+
+                if (song) {
+                    playSong(song);
+                } else {
+                    alert("This song could not be found.");
+                }
+            });
+
+            const removeBtn = document.createElement("button");
+            removeBtn.textContent = "Remove";
+            removeBtn.className = "search-btn";
+
+            removeBtn.addEventListener("click", function() {
+
+                if (confirm("Remove " + item.name + " from this playlist?")) {
+
+                    playlist.songs = playlist.songs.filter(function(song) {
+                        return song.file !== item.file;
+                    });
+
+                    localStorage.setItem(
+                        "playlists",
+                        JSON.stringify(playlists)
+                    );
+
+                    showPlaylistSongs(index);
+                }
+            });
+
+            card.appendChild(info);
+            card.appendChild(playPlaylistSongBtn);
+            card.appendChild(removeBtn);
+
+            playlistList.appendChild(card);
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        const message = document.createElement("p");
+        message.className = "empty-message";
+        message.textContent = "Could not load this playlist.";
+
+        playlistList.appendChild(message);
+    }
+}
+
+/* CREATE PLAYLIST */
+
+createPlaylistBtn.addEventListener("click", function() {
+
+    const name = prompt("Enter playlist name:");
+
+    if (name && name.trim() !== "") {
+
+        playlists.push({
+            name: name.trim(),
+            songs: []
+        });
+
+        localStorage.setItem(
+            "playlists",
+            JSON.stringify(playlists)
+        );
+
+        showPlaylists();
+    }
+});
+
+/* INITIAL SETTINGS */
+
+updateCategoryButtons();
+
+/* ARTIST ACCOUNT SYSTEM */
+
+function showArtistDashboard(user) {
+
+    document.getElementById("accountForms").style.display = "none";
+    document.getElementById("artistDashboard").style.display = "block";
+
+    const artistName =
+        user.user_metadata?.artist_name || user.email;
+
+    document.getElementById("loggedArtistName").textContent =
+        artistName;
+}
+
+async function registerArtist() {
+
+    const artistName =
+        document.getElementById("artistName").value.trim();
+
+    const email =
+        document.getElementById("registerEmail").value.trim();
+
+    const password =
+        document.getElementById("registerPassword").value;
+
+    const message = document.getElementById("accountMessage");
+
+    if (!artistName || !email || !password) {
+        message.textContent = "Please fill in all fields.";
+        return;
+    }
+
+    if (password.length < 6) {
+        message.textContent = "Password must be at least 6 characters.";
+        return;
+    }
+
+    message.textContent = "Creating your account...";
+
+    try {
+
+        const response = await fetch(
+            SUPABASE_URL + "/auth/v1/signup",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "apikey": SUPABASE_KEY
+                },
+                body: JSON.stringify({
+                    email: email,
+                    password: password,
+                    data: {
+                        artist_name: artistName
+                    }
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.msg || result.message || result.error_description || "Registration failed.");
+        }
+
+        if (result.access_token) {
+
+            localStorage.setItem("artistToken", result.access_token);
+            localStorage.setItem("artistUser", JSON.stringify(result.user));
+
+            showArtistDashboard(result.user);
+
+            message.textContent = "Account created successfully!";
+
+        } else {
+
+            message.textContent =
+                "Registration successful. Please check your email to confirm your account, then sign in.";
+        }
+
+    } catch (error) {
+
+        message.textContent = error.message;
+    }
+}
+
+
+async function loginArtist() {
+
+    const email =
+        document.getElementById("loginEmail").value.trim();
+
+    const password =
+        document.getElementById("loginPassword").value;
+
+    const message = document.getElementById("accountMessage");
+
+    if (!email || !password) {
+        message.textContent = "Enter your email and password.";
+        return;
+    }
+
+    message.textContent = "Signing in...";
+
+    try {
+
+        const response = await fetch(
+            SUPABASE_URL + "/auth/v1/token?grant_type=password",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "apikey": SUPABASE_KEY
+                },
+                body: JSON.stringify({
+                    email: email,
+                    password: password
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.msg || result.message || result.error_description || "Login failed.");
+        }
+
+        localStorage.setItem("artistToken", result.access_token);
+        localStorage.setItem("artistUser", JSON.stringify(result.user));
+
+        showArtistDashboard(result.user);
+
+        message.textContent = "Welcome back!";
+
+    } catch (error) {
+
+        message.textContent = error.message;
+    }
+}
+
+
+async function logoutArtist() {
+
+    const token = localStorage.getItem("artistToken");
+
+    try {
+
+        if (token) {
+            await fetch(SUPABASE_URL + "/auth/v1/logout", {
+                method: "POST",
+                headers: {
+                    "apikey": SUPABASE_KEY,
+                    "Authorization": "Bearer " + token
+                }
+            });
+        }
+
+    } catch (error) {
+
+        console.error(error);
+    }
+
+    localStorage.removeItem("artistToken");
+    localStorage.removeItem("artistUser");
+
+    document.getElementById("accountForms").style.display = "block";
+    document.getElementById("artistDashboard").style.display = "none";
+
+    document.getElementById("accountMessage").textContent =
+        "You have signed out.";
+}
+
+</script>
+
+</body>
+</html>
