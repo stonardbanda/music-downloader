@@ -2492,7 +2492,12 @@ async function startStreamSession(song) {
         streamSessionId = result.session_id;
 
     } catch (error) {
-        console.error("Stream session error:", error);
+        console.error(
+    "Stream session error:",
+    error.name,
+    error.message,
+    error
+);
     } finally {
         streamStartPending = false;
     }
