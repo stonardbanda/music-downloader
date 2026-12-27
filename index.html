@@ -3610,6 +3610,39 @@ async function loadArtistSongs(user) {
                     return song.is_published;
                 }).length;
         }
+        
+// Load this artist's stream and download statistics
+try {
+    const statsResponse = await fetch(
+        SUPABASE_URL + "/rest/v1/rpc/get_artist_statistics",
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "apikey": SUPABASE_KEY,
+                "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify({})
+        }
+    );
+
+    if (!statsResponse.ok) {
+        throw new Error(await statsResponse.text());
+    }
+
+    const stats = await statsResponse.json();
+    const artistStats = stats[0] || {};
+
+    document.getElementById("totalStreams").textContent =
+        Number(artistStats.total_streams || 0).toLocaleString();
+
+    document.getElementById("totalDownloads").textContent =
+        Number(artistStats.total_downloads || 0).toLocaleString();
+
+} catch (error) {
+    console.error("Artist statistics error:", error);
+}
+
 
     } catch (error) {
         console.error("Artist songs loading error:", error);
