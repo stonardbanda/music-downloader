@@ -3586,14 +3586,18 @@ async function loadArtistSongs(user) {
                 const status = document.createElement("span");
                 status.className = "artist-release-status";
 
-                const approval = (song.approval_status || "pending").toLowerCase();
-                status.textContent = approval.charAt(0).toUpperCase() + approval.slice(1);
+             const approval = song.approval_status || "pending";
 
-                if (approval === "pending") {
-                    status.classList.add("pending");
-                } else if (approval === "rejected") {
-                    status.classList.add("rejected");
-                }
+status.textContent =
+    approval === "approved" ? "Approved" :
+    approval === "rejected" ? "Rejected" :
+    "Pending Approval";
+
+if (approval === "pending") {
+    status.classList.add("pending");
+} else {
+    status.classList.add("approved");
+}
 
                 details.append(title, artist, status);
 
@@ -4427,7 +4431,9 @@ function filterAdminSongs(status) {
 
         const statusBadge = document.createElement("span");
         statusBadge.className = "admin-song-status";
-        statusBadge.textContent = song.approval_status || "Unknown";
+        statusBadge.textContent = song.is_published
+    ? "Approved"
+    : "Pending Approval";
 
         info.append(title, artist, category, statusBadge);
         top.append(cover, info);
@@ -4443,7 +4449,7 @@ function filterAdminSongs(status) {
 
         card.append(top, audioEl);
 
-        if (song.approval_status === "pending") {
+        if (!song.is_published) {
             const actions = document.createElement("div");
             actions.className = "admin-song-actions";
 
