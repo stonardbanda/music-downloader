@@ -2020,6 +2020,7 @@ body.dark-theme .bottom-player {
                 <label for="songGenre">Music Genre</label>
                 <select id="songGenre" required>
                     <option value="">Choose music section</option>
+                    <option value="Malawian">Malawian</option>
                     <option value="Indian">Indian</option>
                     <option value="International">International</option>
                     <option value="Local">Local</option>
@@ -3176,34 +3177,13 @@ async function showFilteredSongs(list, isSearchResult) {
             });
         } else if (!isSearchResult && selectedCategory === "Trending") {
             filteredSongs = await getTrendingSongs();
-        } else if (!isSearchResult && selectedCategory === "Malawian") {
-            filteredSongs = songs.filter(function(song) {
-                return (song.country || "").toLowerCase() === "malawi";
-            });
-        } else if (!isSearchResult && selectedCategory === "Indian") {
-            filteredSongs = songs.filter(function(song) {
-                return (song.category || "").toLowerCase() === "indian" ||
-                    (song.country || "").toLowerCase() === "india";
-            });
-        } else if (!isSearchResult && selectedCategory === "International") {
-            filteredSongs = songs.filter(function(song) {
-                const category = (song.category || "").toLowerCase();
-                const country = (song.country || "").toLowerCase();
-
-                return category === "international" ||
-                    (country !== "" && country !== "malawi" && country !== "india");
-            });
-        } else if (!isSearchResult && selectedCategory === "Local") {
-            filteredSongs = songs.filter(function(song) {
-                return (song.category || "").toLowerCase() === "local" ||
-                    song.localFeatured === true;
-            });
         } else if (!isSearchResult && selectedCategory !== "All Songs") {
             filteredSongs = songs.filter(function(song) {
                 if (selectedCategory === "Popular") {
                     return song.popular === true;
                 }
-                return song.category === selectedCategory;
+                return String(song.category || "").trim().toLowerCase() ===
+                    selectedCategory.trim().toLowerCase();
             });
         }
     } catch (error) {
@@ -3617,31 +3597,10 @@ async function searchSongs() {
             availableSongs = songs.filter(function(song) {
                 return song.createdAt && new Date(song.createdAt).getTime() >= sevenDaysAgo;
             });
-        } else if (selectedCategory === "Malawian") {
+        } else if (selectedCategory !== "All Songs" && selectedCategory !== "Trending" && selectedCategory !== "Recently Played") {
             availableSongs = songs.filter(function(song) {
-                return (song.country || "").toLowerCase() === "malawi";
-            });
-        } else if (selectedCategory === "Indian") {
-            availableSongs = songs.filter(function(song) {
-                return (song.category || "").toLowerCase() === "indian" ||
-                    (song.country || "").toLowerCase() === "india";
-            });
-        } else if (selectedCategory === "International") {
-            availableSongs = songs.filter(function(song) {
-                const category = (song.category || "").toLowerCase();
-                const country = (song.country || "").toLowerCase();
-
-                return category === "international" ||
-                    (country !== "" && country !== "malawi" && country !== "india");
-            });
-        } else if (selectedCategory === "Local") {
-            availableSongs = songs.filter(function(song) {
-                return (song.category || "").toLowerCase() === "local" ||
-                    song.localFeatured === true;
-            });
-        } else if (selectedCategory === "Gospel" || selectedCategory === "Worship") {
-            availableSongs = songs.filter(function(song) {
-                return song.category === selectedCategory;
+                return String(song.category || "").trim().toLowerCase() ===
+                    selectedCategory.trim().toLowerCase();
             });
         }
 
