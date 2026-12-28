@@ -4706,6 +4706,13 @@ const verifyUploadPaymentButton =
 const paymentMessage =
     document.getElementById("paymentMessage");
 
+// Restore tx_ref from URL query string if returned after PayChangu checkout
+const urlParams = new URLSearchParams(window.location.search);
+const txRefFromUrl = urlParams.get("tx_ref") || urlParams.get("reference");
+if (txRefFromUrl && !localStorage.getItem("pendingArtistPayment")) {
+    localStorage.setItem("pendingArtistPayment", txRefFromUrl);
+}
+
 payUploadFeeButton.addEventListener("click", async function () {
     const token = localStorage.getItem("artistToken");
 
@@ -4732,7 +4739,7 @@ payUploadFeeButton.addEventListener("click", async function () {
 
         if (!response.ok || !result.checkout_url || !result.tx_ref) {
             throw new Error(
-                result.error || "Could not start PayChangu checkout."
+                result.error || result.message || "Could not start PayChangu checkout."
             );
         }
 
@@ -4789,7 +4796,7 @@ verifyUploadPaymentButton.addEventListener("click", async function () {
 
         if (!response.ok) {
             throw new Error(
-                result.error || "Payment verification failed."
+                result.error || result.message || "Payment verification failed."
             );
         }
 
@@ -4801,7 +4808,7 @@ verifyUploadPaymentButton.addEventListener("click", async function () {
 
         } else {
             paymentMessage.textContent =
-                "Payment has not yet been confirmed. Please try verification again later.";
+                result.message || "Payment has not yet been confirmed. Please try verification again later.";
         }
 
     } catch (error) {
@@ -4845,7 +4852,7 @@ submitSongButton.addEventListener("click", async function () {
 
     if (!txRef) {
         paymentMessage.textContent =
-            "Please complete the payment test first.";
+            "Please complete the payment first.";
         return;
     }
 
@@ -4889,7 +4896,7 @@ submitSongButton.addEventListener("click", async function () {
 
         if (!response.ok || !result.success) {
             throw new Error(
-                result.message || "Song upload failed."
+                result.error || result.message || "Song upload failed."
             );
         }
 
