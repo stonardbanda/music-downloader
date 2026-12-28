@@ -4693,10 +4693,18 @@ async function logoutArtist() {
     document.getElementById("accountMessage").textContent = "You have signed out.";
 }
 
-const paymentFunctionURL = SUPABASE_URL + "/functions/v1/artist-payment";
-const payUploadFeeButton = document.getElementById("payUploadFee");
-const verifyUploadPaymentButton = document.getElementById("verifyUploadPayment");
-const paymentMessage = document.getElementById("paymentMessage");
+
+const paymentFunctionURL =
+    SUPABASE_URL + "/functions/v1/artist-payment-paychangu";
+
+const payUploadFeeButton =
+    document.getElementById("payUploadFee");
+
+const verifyUploadPaymentButton =
+    document.getElementById("verifyUploadPayment");
+
+const paymentMessage =
+    document.getElementById("paymentMessage");
 
 payUploadFeeButton.addEventListener("click", async function () {
     const token = localStorage.getItem("artistToken");
@@ -4707,7 +4715,7 @@ payUploadFeeButton.addEventListener("click", async function () {
     }
 
     payUploadFeeButton.disabled = true;
-    paymentMessage.textContent = "Preparing secure checkout...";
+    paymentMessage.textContent = "Preparing PayChangu checkout...";
 
     try {
         const response = await fetch(paymentFunctionURL, {
@@ -4717,20 +4725,27 @@ payUploadFeeButton.addEventListener("click", async function () {
                 "apikey": SUPABASE_KEY,
                 "Authorization": "Bearer " + token
             },
-            body: JSON.stringify({
-                action: "create"
-            })
+            body: JSON.stringify({ action: "create" })
         });
 
         const result = await response.json();
 
-        if (!response.ok || !result.checkout_url) {
-            throw new Error(result.error || result.message || JSON.stringify(result) || "Could not start payment.");
+        if (!response.ok || !result.checkout_url || !result.tx_ref) {
+            throw new Error(
+                result.error || "Could not start PayChangu checkout."
+            );
         }
 
-        localStorage.setItem("pendingArtistPayment", result.tx_ref);
-        paymentMessage.textContent = "Opening secure checkout...";
+        localStorage.setItem(
+            "pendingArtistPayment",
+            result.tx_ref
+        );
+
+        paymentMessage.textContent =
+            "Opening secure PayChangu checkout...";
+
         window.location.href = result.checkout_url;
+
     } catch (error) {
         paymentMessage.textContent = error.message;
         payUploadFeeButton.disabled = false;
@@ -4752,7 +4767,9 @@ verifyUploadPaymentButton.addEventListener("click", async function () {
     }
 
     verifyUploadPaymentButton.disabled = true;
-    paymentMessage.textContent = "Checking payment with Pesapal...";
+
+    paymentMessage.textContent =
+        "Verifying your PayChangu transaction...";
 
     try {
         const response = await fetch(paymentFunctionURL, {
@@ -4772,23 +4789,29 @@ verifyUploadPaymentButton.addEventListener("click", async function () {
 
         if (!response.ok) {
             throw new Error(
-                result.error || result.message || JSON.stringify(result) || "Payment verification failed."
+                result.error || "Payment verification failed."
             );
         }
 
-        if (result.verified) {
+        if (result.verified === true) {
             paymentMessage.textContent =
-                "Payment verified successfully! You can proceed to song submission.";
+                "PayChangu payment verified. You can proceed to song submission.";
+
             document.getElementById("submitSong").disabled = false;
+
         } else {
-            paymentMessage.textContent = result.message || "Payment is not confirmed yet.";
+            paymentMessage.textContent =
+                "Payment has not yet been confirmed. Please try verification again later.";
         }
+
     } catch (error) {
         paymentMessage.textContent = error.message;
+
     } finally {
         verifyUploadPaymentButton.disabled = false;
     }
 });
+
 
 /* MUSIC DOWNLOADER - SONG SUBMISSION */
 
@@ -4838,6 +4861,7 @@ submitSongButton.addEventListener("click", async function () {
     formData.append("artist", artist);
     formData.append("category", category);
     formData.append("audio", audioFile);
+    formData.append("tx_ref", txRef);
 
     if (coverFile) {
         formData.append("cover", coverFile);
@@ -5146,11 +5170,11 @@ async function loadAdminPayments() {
         function getPaymentCategory(payment) {
             const status = (payment.status || "").toLowerCase();
 
-            if (status === "completed" && payment.song_id != null && payment.used_at) {
+            if (status === "verified" && payment.song_id != null && payment.used_at) {
                 return "used";
             }
 
-            if (status === "completed" && payment.song_id == null && !payment.used_at) {
+            if (status === "verified" && payment.song_id == null && !payment.used_at) {
                 return "unused";
             }
 
