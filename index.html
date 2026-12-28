@@ -2268,18 +2268,19 @@ function getSongCoverUrl(filePath) {
 }
 
 
+
 async function displaySongCover(imageUrl, imageElement, songTitle, songArtist) {
     const defaultCover = "default-cover.png";
 
     async function findOnlineCover() {
         try {
             const searchTerm = encodeURIComponent(
-                (songArtist || "") + " " + (songTitle || "")
+                (songTitle || "") + " " + (songArtist || "")
             );
 
             const response = await fetch(
                 "https://itunes.apple.com/search?term=" +
-                searchTerm + "&entity=song&limit=10"
+                searchTerm + "&entity=song&limit=25"
             );
 
             if (!response.ok) throw new Error("Cover search failed");
@@ -2289,16 +2290,38 @@ async function displaySongCover(imageUrl, imageElement, songTitle, songArtist) {
             const normalize = value =>
                 (value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
-            const match = data.results.find(item =>
-                normalize(item.trackName) === normalize(songTitle) &&
-                normalize(item.artistName) === normalize(songArtist)
+            const wantedTitle = normalize(songTitle);
+            const wantedArtist = normalize(songArtist);
+
+            const results = data.results || [];
+
+            // First, look for an exact title and artist match.
+            let match = results.find(item =>
+                normalize(item.trackName) === wantedTitle &&
+                normalize(item.artistName) === wantedArtist
             );
+
+            // If the artist name differs, accept an exact title match.
+            if (!match) {
+                match = results.find(item =>
+                    normalize(item.trackName) === wantedTitle
+                );
+            }
+
+            // If necessary, accept a title containing the searched title.
+            if (!match) {
+                match = results.find(item =>
+                    normalize(item.trackName).includes(wantedTitle) ||
+                    wantedTitle.includes(normalize(item.trackName))
+                );
+            }
 
             if (match && match.artworkUrl100) {
                 return match.artworkUrl100.replace(
                     "100x100bb", "600x600bb"
                 );
             }
+
         } catch (error) {
             console.log("Online cover unavailable:", error);
         }
