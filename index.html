@@ -2392,6 +2392,57 @@ let savedSettings = JSON.parse(localStorage.getItem("appSettings") || "{}");
 let shuffleEnabled = savedSettings.shuffleEnabled || false;
 let musicDB;
 
+/* ROLE-BASED UPLOAD STATE (ADMIN-EMAIL stays on server/RPC/Edge Function) */
+
+let isCurrentUserAdmin = false;
+
+function setUploadPaymentSectionVisible(isVisible) {
+    const paymentBox = document.querySelector("#songUploadForm .upload-payment");
+    if (paymentBox) {
+        paymentBox.classList.toggle("hidden", !isVisible);
+    }
+}
+
+async function resolveIsAdminUser(user) {
+    const token = localStorage.getItem("artistToken");
+    if (!token || !user?.email) return false;
+
+    try {
+        const response = await fetch(
+            SUPABASE_URL + "/rest/v1/rpc/admin_test",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "apikey": SUPABASE_KEY,
+                    "Authorization": "Bearer " + token
+                },
+                body: JSON.stringify({})
+            }
+        );
+
+        if (!response.ok) return false;
+        const result = await response.json();
+        return String(result).toLowerCase().includes("admin function works");
+    } catch (error) {
+        return false;
+    }
+}
+
+async function applyUploadPermissions(user) {
+    const submitBtn = document.getElementById("submitSong");
+    isCurrentUserAdmin = await resolveIsAdminUser(user);
+
+    if (isCurrentUserAdmin) {
+        setUploadPaymentSectionVisible(false);
+        if (submitBtn) submitBtn.disabled = false;
+        if (paymentMessage) paymentMessage.textContent = "";
+    } else {
+        setUploadPaymentSectionVisible(true);
+        if (submitBtn) submitBtn.disabled = true;
+    }
+}
+
 /* SUPABASE DATABASE */
 
 const SUPABASE_URL = "https://bpvxthfdrsfuofxdhlbk.supabase.co";
@@ -4110,6 +4161,7 @@ function showArtistDashboard(user) {
     document.getElementById("loggedArtistName").textContent = artistName;
     document.getElementById("studioAvatar").textContent = artistName.charAt(0).toUpperCase();
 
+    applyUploadPermissions(user);
     loadArtistSongs(user);
     loadArtistAnalytics("daily");
     loadTopPerformingSongs();
@@ -4688,6 +4740,10 @@ async function logoutArtist() {
     localStorage.removeItem("artistToken");
     localStorage.removeItem("artistUser");
 
+    isCurrentUserAdmin = false;
+    setUploadPaymentSectionVisible(true);
+    document.getElementById("submitSong").disabled = true;
+
     document.getElementById("accountForms").style.display = "block";
     document.getElementById("artistDashboard").style.display = "none";
     document.getElementById("accountMessage").textContent = "You have signed out.";
@@ -4850,7 +4906,7 @@ submitSongButton.addEventListener("click", async function () {
         return;
     }
 
-    if (!txRef) {
+    if (!isCurrentUserAdmin && !txRef) {
         paymentMessage.textContent =
             "Please complete the payment first.";
         return;
@@ -4868,7 +4924,10 @@ submitSongButton.addEventListener("click", async function () {
     formData.append("artist", artist);
     formData.append("category", category);
     formData.append("audio", audioFile);
-    formData.append("tx_ref", txRef);
+
+    if (txRef) {
+        formData.append("tx_ref", txRef);
+    }
 
     if (coverFile) {
         formData.append("cover", coverFile);
