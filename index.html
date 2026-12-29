@@ -1336,11 +1336,13 @@ body.dark-theme .bottom-player {
 
 .admin-song-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
 }
 
 .admin-song-actions button {
-    flex: 1;
+    flex: 1 1 120px;
+    margin: 0 !important;
     padding: 11px;
     border: none;
     border-radius: 8px;
@@ -1354,6 +1356,16 @@ body.dark-theme .bottom-player {
 }
 
 .admin-reject-btn {
+    background: var(--danger) !important;
+}
+
+.admin-clear-btn {
+    background: var(--bg-subtle) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border) !important;
+}
+
+.admin-delete-btn {
     background: var(--danger) !important;
 }
 
@@ -1404,6 +1416,28 @@ body.dark-theme .bottom-player {
     color: var(--text-muted);
     font-size: 12px;
     margin-top: 12px;
+}
+
+.admin-payment-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.admin-payment-clear-btn {
+    background: var(--bg-subtle) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border) !important;
+    padding: 8px 14px !important;
+    border-radius: 8px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    margin: 0 !important;
+}
+
+.admin-payment-clear-btn:hover {
+    background: var(--accent-soft) !important;
+    color: var(--accent) !important;
 }
 
 .payment-summary {
@@ -5042,6 +5076,145 @@ async function loadAdminSongs() {
     }
 }
 
+function clearAdminSongCard(songId, cardElement) {
+    allAdminSongs = allAdminSongs.filter(item => String(item.id) !== String(songId));
+    if (cardElement && cardElement.parentNode) {
+        cardElement.remove();
+    }
+    const container = document.getElementById("adminSongs");
+    if (container && container.children.length === 0) {
+        container.textContent = "No songs found.";
+    }
+}
+
+function extractStorageObjectPath(fileOrUrl) {
+    if (!fileOrUrl || typeof fileOrUrl !== "string") return null;
+    const trimmed = fileOrUrl.trim();
+    if (!trimmed) return null;
+
+    const bucketMarker = "/songs-files/";
+    const markerIndex = trimmed.indexOf(bucketMarker);
+
+    if (markerIndex !== -1) {
+        const rawPath = trimmed.slice(markerIndex + bucketMarker.length).split("?")[0];
+        return decodeURIComponent(rawPath).replace(/^\/+/, "") || null;
+    }
+
+    if (!/^(https?:\/\/|data:|blob:)/i.test(trimmed)) {
+        return trimmed.split("?")[0].replace(/^\/+/, "") || null;
+    }
+
+    return null;
+}
+
+async function removeFilesFromSongsBucket(filePaths, token) {
+    const uniquePaths = [...new Set(filePaths.filter(Boolean))];
+    if (uniquePaths.length === 0) return;
+
+    const response = await fetch(
+        SUPABASE_URL + "/storage/v1/object/songs-files",
+        {
+            method: "DELETE",
+            headers: {
+                "Content-Type": "application/json",
+                "apikey": SUPABASE_KEY,
+                "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify({
+                prefixes: uniquePaths
+            })
+        }
+    );
+
+    if (!response.ok) {
+        const errText = await response.text();
+        throw new Error("Storage cleanup failed: " + errText);
+    }
+}
+
+async function unlinkArtistPaymentsForSong(songId, token) {
+    const response = await fetch(
+        SUPABASE_URL + "/rest/v1/artist_upload_payments?song_id=eq." + encodeURIComponent(songId),
+        {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json",
+                "apikey": SUPABASE_KEY,
+                "Authorization": "Bearer " + token,
+                "Prefer": "return=minimal"
+            },
+            body: JSON.stringify({
+                song_id: null,
+                used_at: null
+            })
+        }
+    );
+
+    if (!response.ok) {
+        const errText = await response.text();
+        throw new Error("Payment unlink failed: " + errText);
+    }
+}
+
+async function deleteSongFromDatabase(song) {
+    const token = localStorage.getItem("artistToken");
+
+    if (!token) {
+        alert("Please sign in first.");
+        return;
+    }
+
+    const songLabel = song.title || "this song";
+    const confirmed = confirm(
+        'Permanently delete "' + songLabel + '" and its audio/cover files from storage and database? This cannot be undone.'
+    );
+    if (!confirmed) return;
+
+    try {
+        await unlinkArtistPaymentsForSong(song.id, token);
+
+        const audioPath = extractStorageObjectPath(song.audio_url);
+        const coverPath = extractStorageObjectPath(song.cover_url);
+        const storagePaths = [audioPath, coverPath].filter(Boolean);
+
+        if (storagePaths.length > 0) {
+            await removeFilesFromSongsBucket(storagePaths, token);
+        }
+
+        const response = await fetch(
+            SUPABASE_URL + "/rest/v1/songs?id=eq." + encodeURIComponent(song.id),
+            {
+                method: "DELETE",
+                headers: {
+                    "apikey": SUPABASE_KEY,
+                    "Authorization": "Bearer " + token,
+                    "Prefer": "return=representation"
+                }
+            }
+        );
+
+        if (!response.ok) {
+            const errText = await response.text();
+            throw new Error("Database delete failed: " + errText);
+        }
+
+        if (selectedSong && String(selectedSong.id) === String(song.id)) {
+            audio.pause();
+            audio.removeAttribute("src");
+            audio.load();
+            selectedSong = null;
+            syncPlayerStateUI();
+        }
+
+        alert('"' + songLabel + '" and its storage files have been deleted.');
+        loadAdminSongs();
+        loadAdminPayments();
+        loadSongsFromSupabase();
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
 function filterAdminSongs(status) {
     currentAdminFilter = status;
 
@@ -5108,10 +5281,10 @@ function filterAdminSongs(status) {
 
         card.append(top, audioEl);
 
-        if (!song.is_published) {
-            const actions = document.createElement("div");
-            actions.className = "admin-song-actions";
+        const actions = document.createElement("div");
+        actions.className = "admin-song-actions";
 
+        if (!song.is_published) {
             const approve = document.createElement("button");
             approve.type = "button";
             approve.className = "admin-approve-btn";
@@ -5125,8 +5298,22 @@ function filterAdminSongs(status) {
             reject.onclick = () => reviewSong(song.id, "rejected");
 
             actions.append(approve, reject);
-            card.appendChild(actions);
         }
+
+        const clearBtn = document.createElement("button");
+        clearBtn.type = "button";
+        clearBtn.className = "admin-clear-btn";
+        clearBtn.textContent = "Clear";
+        clearBtn.onclick = () => clearAdminSongCard(song.id, card);
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "admin-delete-btn";
+        deleteBtn.textContent = "Delete";
+        deleteBtn.onclick = () => deleteSongFromDatabase(song);
+
+        actions.append(clearBtn, deleteBtn);
+        card.appendChild(actions);
 
         container.appendChild(card);
     });
@@ -5338,22 +5525,20 @@ async function loadAdminPayments() {
                     ? "Submitted: " + new Date(payment.created_at).toLocaleString()
                     : "Date unavailable";
 
-                const deleteButton = document.createElement("button");
-                deleteButton.type = "button";
-                deleteButton.className = "admin-payment-delete";
-                deleteButton.textContent = "Delete";
+                const actions = document.createElement("div");
+                actions.className = "admin-payment-actions";
 
-                deleteButton.addEventListener("click", function() {
-                    const confirmed = confirm(
-                        "Hide this payment card from the dashboard? The payment record will remain in the database."
-                    );
+                const clearButton = document.createElement("button");
+                clearButton.type = "button";
+                clearButton.className = "admin-payment-clear-btn";
+                clearButton.textContent = "Clear";
 
-                    if (!confirmed) return;
-
+                clearButton.addEventListener("click", function() {
                     card.remove();
                 });
 
-                card.append(header, category, details, date, deleteButton);
+                actions.appendChild(clearButton);
+                card.append(header, category, details, date, actions);
                 list.appendChild(card);
             });
         }
