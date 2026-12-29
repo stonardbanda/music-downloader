@@ -5278,27 +5278,36 @@ async function openAdminDashboard() {
             }
         );
 
+        if (!response.ok) {
+            throw new Error("Admin verification failed: " + await response.text());
+        }
+
         const result = await response.json();
 
-        if (!response.ok || !String(result).toLowerCase().includes("admin function works")) {
+        if (result !== true) {
             alert("Admin access denied.");
             return;
         }
 
         const adminEl = document.getElementById("adminDashboard");
+
+        if (!adminEl) {
+            alert("Admin dashboard element was not found.");
+            return;
+        }
+
         adminEl.style.display = "block";
         adminEl.scrollIntoView({ behavior: "smooth" });
 
         loadAdminSongs();
         loadAdminPayments();
+
     } catch (error) {
         alert("Admin verification failed: " + error.message);
     }
 }
 
 let allAdminSongs = [];
-let currentAdminFilter = "all";
-
 async function loadAdminSongs() {
     const container = document.getElementById("adminSongs");
     const token = localStorage.getItem("artistToken");
