@@ -2715,7 +2715,7 @@ async function resolveIsAdminUser(user) {
 
         if (!response.ok) return false;
         const result = await response.json();
-        return String(result).toLowerCase().includes("admin function works");
+        return result === true;
     } catch (error) {
         return false;
     }
