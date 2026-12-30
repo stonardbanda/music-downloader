@@ -4882,7 +4882,7 @@ async function registerArtist() {
     message.textContent = "Creating your account...";
 
     try {
-        const redirectURL = "https://stonardbanda.github.io/Sonix/";
+        const redirectURL = "https://stonardbanda.github.io/sonix/";
 
         const response = await fetch(
             SUPABASE_URL + "/auth/v1/signup?redirect_to=" + encodeURIComponent(redirectURL),
