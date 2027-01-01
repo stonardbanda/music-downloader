@@ -5845,5 +5845,14 @@ async function loadAdminPayments() {
     }
 }
 </script>
+<script>
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sonix/service-worker.js")
+            .then(() => console.log("Sonix offline support ready"))
+            .catch(error => console.error("Service worker error:", error));
+    });
+}
+</script>
 </body>
 </html>
