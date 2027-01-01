@@ -1,0 +1,12 @@
+
+{
+  "name": "Sonix Music",
+  "short_name": "Sonix",
+  "description": "Stream and discover music with Sonix.",
+  "start_url": "/sonix/",
+  "scope": "/sonix/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#071426",
+  "theme_color": "#0756bd"
+}
