@@ -302,6 +302,58 @@ button:active:not(:disabled) {
     background: var(--accent-hover);
 }
 
+.device-music-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-sm);
+}
+
+.device-music-toolbar-info strong {
+    display: block;
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+.device-music-toolbar-info span {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.device-music-toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.secondary-action-btn {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid var(--accent-border);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+}
+
+.secondary-action-btn:hover {
+    background: #dbeafe;
+}
+
+.danger-action-btn {
+    background: var(--danger-soft);
+    color: var(--danger);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+}
+
 .upload-panel {
     padding: 22px;
     border-radius: 16px;
@@ -583,6 +635,17 @@ button:active:not(:disabled) {
     margin: 0;
     color: var(--text-muted);
     font-size: 12px;
+}
+
+.song-source-badge {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    background: var(--accent-soft);
+    color: var(--accent);
 }
 
 .song-actions {
@@ -1238,6 +1301,8 @@ button:active:not(:disabled) {
     color: #ffffff;
     padding: 10px 15px;
     border-radius: 8px;
+    margin-right: 6px;
+    margin-bottom: 6px;
 }
 
 .settings-item button:hover {
@@ -1256,7 +1321,7 @@ button:active:not(:disabled) {
     background: var(--accent-hover);
 }
 
-.settings-screen input { accent-color: var(--accent); width: 18px; height: 18px; }
+.settings-screen input[type="checkbox"] { accent-color: var(--accent); width: 18px; height: 18px; }
 
 /* ABOUT */
 
@@ -2004,7 +2069,7 @@ body.dark-theme .bottom-player {
             <div class="landing-mark" aria-hidden="true">▶</div>
             <div class="landing-hero-copy">
                 <h2>Stream Every Vibe.<br>Keep Every Beat.</h2>
-                <p>Explore curated genres, build custom playlists, save offline downloads, and publish releases in Sonix Studio.</p>
+                <p>Explore curated genres, build custom playlists, save offline downloads, play device music, and publish releases in Sonix Studio.</p>
             </div>
         </div>
 
@@ -2014,8 +2079,8 @@ body.dark-theme .bottom-player {
                 <span>Smooth streaming with queue, shuffle, and repeat controls.</span>
             </div>
             <div class="landing-feature">
-                <strong>Offline Library</strong>
-                <span>Save tracks directly to your device library anytime.</span>
+                <strong>Offline & Device Music</strong>
+                <span>Save app downloads and grant access to audio files on your device.</span>
             </div>
             <div class="landing-feature">
                 <strong>Artist Studio</strong>
@@ -2068,6 +2133,18 @@ body.dark-theme .bottom-player {
     <button type="button" data-library="Device Music">Device Music</button>
 </div>
 
+<div class="device-music-toolbar hidden" id="deviceMusicToolbar">
+    <div class="device-music-toolbar-info">
+        <strong id="devicePermissionStatus">Device Music Access</strong>
+        <span id="deviceMusicSummary">Grant permission to select and play audio files stored on your device.</span>
+    </div>
+    <div class="device-music-toolbar-actions">
+        <button type="button" class="secondary-action-btn" id="grantDeviceAccessBtn">Grant & Select Music</button>
+        <button type="button" class="danger-action-btn" id="clearDeviceMusicBtn">Remove Device Music</button>
+    </div>
+    <input type="file" id="deviceAudioPicker" accept="audio/*" multiple hidden>
+</div>
+
 <div id="topSongsScreen" class="top-songs-screen hidden">
     <button type="button" id="topSongsBack" class="settings-back">← Back to Music</button>
     <h2>🏆 Top 10 Most Streamed Songs</h2>
@@ -2089,6 +2166,13 @@ body.dark-theme .bottom-player {
         <h3>Playback Preferences</h3>
         <p>Remember your Shuffle and Repeat preferences.</p>
         <label><input type="checkbox" id="rememberPlayback"> Remember playback preferences</label>
+    </div>
+
+    <div class="settings-item">
+        <h3>Device Music Permission</h3>
+        <p id="devicePermissionSettingsText">Permission not granted yet.</p>
+        <button type="button" id="settingsGrantDeviceAccess">Grant Device Music Access</button>
+        <button type="button" id="settingsClearDeviceMusic">Clear Device Music</button>
     </div>
 
     <div class="settings-item">
@@ -2119,7 +2203,7 @@ body.dark-theme .bottom-player {
     <div class="about-card">
         <h3>About Sonix</h3>
         <p>Discover, organize, play and manage your music in one convenient place.</p>
-        <p>Enjoy your favourite songs, create playlists, save favourites and download music for offline listening.</p>
+        <p>Enjoy your favourite songs, create playlists, save favourites, play device music, and download music for offline listening.</p>
     </div>
 
     <div class="about-card">
@@ -2584,6 +2668,16 @@ const clearRecentBtn = document.getElementById("clearRecentBtn");
 const libraryTabs = document.getElementById("libraryTabs");
 const bottomPlayer = document.getElementById("bottomPlayer");
 
+const deviceMusicToolbar = document.getElementById("deviceMusicToolbar");
+const devicePermissionStatus = document.getElementById("devicePermissionStatus");
+const deviceMusicSummary = document.getElementById("deviceMusicSummary");
+const grantDeviceAccessBtn = document.getElementById("grantDeviceAccessBtn");
+const clearDeviceMusicBtn = document.getElementById("clearDeviceMusicBtn");
+const deviceAudioPicker = document.getElementById("deviceAudioPicker");
+const devicePermissionSettingsText = document.getElementById("devicePermissionSettingsText");
+const settingsGrantDeviceAccess = document.getElementById("settingsGrantDeviceAccess");
+const settingsClearDeviceMusic = document.getElementById("settingsClearDeviceMusic");
+
 const topBar = document.querySelector(".top-bar");
 const welcome = document.querySelector(".welcome");
 const sectionTitle = document.querySelector(".section-title");
@@ -2615,6 +2709,11 @@ function syncPlayerStateUI() {
 downloadBtn.addEventListener("click", async function() {
     if (!selectedSong) {
         alert("Please select a song first.");
+        return;
+    }
+
+    if (selectedSong.isDeviceMusic) {
+        downloadStatus.textContent = "This track is already on your device.";
         return;
     }
 
@@ -2684,9 +2783,10 @@ let selectedLibrary = "All Music";
 let savedSettings = JSON.parse(localStorage.getItem("appSettings") || "{}");
 
 let shuffleEnabled = savedSettings.shuffleEnabled || false;
+let deviceMusicPermissionGranted = savedSettings.deviceMusicPermissionGranted === true;
 let musicDB;
 
-/* ROLE-BASED UPLOAD STATE (ADMIN-EMAIL stays on server/RPC/Edge Function) */
+/* ROLE-BASED UPLOAD STATE */
 
 let isCurrentUserAdmin = false;
 
@@ -2987,7 +3087,7 @@ async function updatePlayerCovers(song) {
     ]);
 }
 
-/* LOCAL DOWNLOAD DATABASE */
+/* LOCAL DOWNLOAD & DEVICE MUSIC DATABASE */
 
 const dbReady = new Promise(function(resolve, reject) {
     if (!window.indexedDB) {
@@ -2995,13 +3095,17 @@ const dbReady = new Promise(function(resolve, reject) {
         return;
     }
 
-    const dbRequest = indexedDB.open("MusicDownloaderDB", 1);
+    const dbRequest = indexedDB.open("MusicDownloaderDB", 2);
 
     dbRequest.onupgradeneeded = function(event) {
         const database = event.target.result;
 
         if (!database.objectStoreNames.contains("downloads")) {
             database.createObjectStore("downloads", { keyPath: "file" });
+        }
+
+        if (!database.objectStoreNames.contains("deviceMusic")) {
+            database.createObjectStore("deviceMusic", { keyPath: "file" });
         }
     };
 
@@ -3014,6 +3118,213 @@ const dbReady = new Promise(function(resolve, reject) {
         reject(dbRequest.error);
     };
 });
+
+/* DEVICE MUSIC ACCESS & PERMISSION */
+
+function parseFileNameMetadata(fileName) {
+    const base = String(fileName || "Device Track").replace(/\.[^/.]+$/, "").trim();
+    const parts = base.split(/\s+-\s+/);
+    if (parts.length >= 2) {
+        return {
+            artist: parts[0].trim() || "Device Music",
+            title: parts.slice(1).join(" - ").trim() || base
+        };
+    }
+    return {
+        artist: "Device Music",
+        title: base || "Device Track"
+    };
+}
+
+async function saveDeviceMusicFiles(fileList) {
+    const database = await dbReady;
+    const files = Array.from(fileList || []).filter(f =>
+        f.type.startsWith("audio/") || /\.(mp3|m4a|aac|wav|ogg|flac|opus|3gp)$/i.test(f.name)
+    );
+
+    if (!files.length) return 0;
+
+    return new Promise(function(resolve, reject) {
+        const transaction = database.transaction("deviceMusic", "readwrite");
+        const store = transaction.objectStore("deviceMusic");
+
+        files.forEach(function(file) {
+            const meta = parseFileNameMetadata(file.name);
+            const uniqueKey = "device://" + file.name + "::" + file.size + "::" + file.lastModified;
+
+            store.put({
+                id: "device_" + file.name + "_" + file.size,
+                file: uniqueKey,
+                name: meta.title,
+                artist: meta.artist,
+                category: "Device Music",
+                sourceLabel: "Device",
+                isDeviceMusic: true,
+                audio: file,
+                addedAt: Date.now()
+            });
+        });
+
+        transaction.oncomplete = function() {
+            resolve(files.length);
+        };
+        transaction.onerror = function() {
+            reject(transaction.error);
+        };
+    });
+}
+
+async function getDeviceMusicSongs() {
+    const database = await dbReady;
+
+    return new Promise(function(resolve, reject) {
+        const transaction = database.transaction("deviceMusic", "readonly");
+        const request = transaction.objectStore("deviceMusic").getAll();
+
+        request.onsuccess = function() {
+            resolve(request.result || []);
+        };
+        request.onerror = function() {
+            reject(request.error);
+        };
+    });
+}
+
+async function clearDeviceMusicStore() {
+    const database = await dbReady;
+
+    return new Promise(function(resolve, reject) {
+        const transaction = database.transaction("deviceMusic", "readwrite");
+        const request = transaction.objectStore("deviceMusic").clear();
+
+        request.onsuccess = function() {
+            resolve();
+        };
+        request.onerror = function() {
+            reject(request.error);
+        };
+    });
+}
+
+async function refreshDeviceMusicUI() {
+    let deviceTracks = [];
+    try {
+        deviceTracks = await getDeviceMusicSongs();
+    } catch (e) {
+        deviceTracks = [];
+    }
+
+    const hasPermission = deviceMusicPermissionGranted || deviceTracks.length > 0;
+
+    if (devicePermissionStatus) {
+        devicePermissionStatus.textContent = hasPermission
+            ? "Device Music Access Granted (" + deviceTracks.length + " track" + (deviceTracks.length === 1 ? "" : "s") + ")"
+            : "Device Music Permission Required";
+    }
+
+    if (deviceMusicSummary) {
+        deviceMusicSummary.textContent = hasPermission
+            ? "Tap 'Grant & Select Music' anytime to add more songs from your device storage."
+            : "Grant permission and pick audio files from your device to play them in Sonix.";
+    }
+
+    if (devicePermissionSettingsText) {
+        devicePermissionSettingsText.textContent = hasPermission
+            ? "Access granted • " + deviceTracks.length + " device song(s) saved in library."
+            : "Permission not granted yet.";
+    }
+
+    if (selectedCategory === "Library") {
+        deviceMusicToolbar.classList.toggle("hidden", selectedLibrary !== "Device Music");
+    } else {
+        deviceMusicToolbar.classList.add("hidden");
+    }
+}
+
+async function requestDeviceMusicPermissionAndPick() {
+    const confirmed = confirm(
+        "Allow Sonix to access audio files you select from your device storage and keep them in your Device Music library?"
+    );
+
+    if (!confirmed) {
+        devicePermissionStatus.textContent = "Permission Declined";
+        deviceMusicSummary.textContent = "Device music access was not granted.";
+        return;
+    }
+
+    deviceMusicPermissionGranted = true;
+    savedSettings.deviceMusicPermissionGranted = true;
+    saveSettings();
+    await refreshDeviceMusicUI();
+
+    if (deviceAudioPicker) {
+        deviceAudioPicker.value = "";
+        deviceAudioPicker.click();
+    }
+}
+
+if (grantDeviceAccessBtn) {
+    grantDeviceAccessBtn.addEventListener("click", requestDeviceMusicPermissionAndPick);
+}
+
+if (settingsGrantDeviceAccess) {
+    settingsGrantDeviceAccess.addEventListener("click", requestDeviceMusicPermissionAndPick);
+}
+
+if (deviceAudioPicker) {
+    deviceAudioPicker.addEventListener("change", async function() {
+        if (!this.files || !this.files.length) {
+            await refreshDeviceMusicUI();
+            return;
+        }
+
+        try {
+            const addedCount = await saveDeviceMusicFiles(this.files);
+            deviceMusicPermissionGranted = true;
+            savedSettings.deviceMusicPermissionGranted = true;
+            saveSettings();
+
+            await refreshDeviceMusicUI();
+            alert(addedCount + " device song(s) added to Sonix!");
+
+            if (selectedCategory === "Library") {
+                showFilteredSongs(songs);
+            }
+        } catch (error) {
+            alert("Could not save device music: " + error.message);
+        }
+    });
+}
+
+async function handleClearDeviceMusic() {
+    if (!confirm("Remove all device music tracks and reset device music permission?")) {
+        return;
+    }
+
+    try {
+        await clearDeviceMusicStore();
+        deviceMusicPermissionGranted = false;
+        savedSettings.deviceMusicPermissionGranted = false;
+        saveSettings();
+
+        await refreshDeviceMusicUI();
+        alert("Device music cleared.");
+
+        if (selectedCategory === "Library") {
+            showFilteredSongs(songs);
+        }
+    } catch (error) {
+        alert("Could not clear device music.");
+    }
+}
+
+if (clearDeviceMusicBtn) {
+    clearDeviceMusicBtn.addEventListener("click", handleClearDeviceMusic);
+}
+
+if (settingsClearDeviceMusic) {
+    settingsClearDeviceMusic.addEventListener("click", handleClearDeviceMusic);
+}
 
 /* SETTINGS */
 
@@ -3106,19 +3417,32 @@ async function getDownloadedSongs() {
 /* GET LIBRARY SONGS */
 
 async function getLibrarySongs(library) {
-    if (library === "App Downloads" || library === "All Music") {
+    if (library === "App Downloads") {
         return await getDownloadedSongs();
     }
 
-    return [];
+    if (library === "Device Music") {
+        return await getDeviceMusicSongs();
+    }
+
+    const [downloads, deviceTracks] = await Promise.all([
+        getDownloadedSongs(),
+        getDeviceMusicSongs()
+    ]);
+
+    return [...downloads, ...deviceTracks];
 }
 
 /* STORAGE COUNT */
 
 async function updateStorageCount() {
     try {
-        const downloaded = await getDownloadedSongs();
-        storageCount.textContent = downloaded.length + " songs downloaded";
+        const [downloaded, deviceTracks] = await Promise.all([
+            getDownloadedSongs(),
+            getDeviceMusicSongs()
+        ]);
+        storageCount.textContent =
+            downloaded.length + " app downloads • " + deviceTracks.length + " device songs";
     } catch (error) {
         storageCount.textContent = "Could not check storage.";
     }
@@ -3223,12 +3547,14 @@ function createSongCard(song) {
     icon.alt = (song.name || "Song") + " cover";
     applyDefaultCover(icon);
 
-    displaySongCover(
-        song.cover_url ? getSongCoverUrl(song.cover_url) : null,
-        icon,
-        song.name,
-        song.artist
-    );
+    if (!song.isDeviceMusic) {
+        displaySongCover(
+            song.cover_url ? getSongCoverUrl(song.cover_url) : null,
+            icon,
+            song.name,
+            song.artist
+        );
+    }
 
     const info = document.createElement("div");
     info.className = "song-info";
@@ -3241,6 +3567,13 @@ function createSongCard(song) {
 
     info.appendChild(name);
     info.appendChild(artist);
+
+    if (song.isDeviceMusic) {
+        const badge = document.createElement("span");
+        badge.className = "song-source-badge";
+        badge.textContent = "Device Music";
+        info.appendChild(badge);
+    }
 
     const actions = document.createElement("div");
     actions.className = "song-actions";
@@ -3402,15 +3735,30 @@ async function showFilteredSongs(list, isSearchResult) {
     loadMoreBtn.style.display = "none";
     songCount.textContent = "";
 
+    await refreshDeviceMusicUI();
+
     let filteredSongs = list;
 
     try {
         if (!isSearchResult && selectedCategory === "Library") {
             if (selectedLibrary === "Device Music") {
-                songList.innerHTML =
-                    '<p class="empty-message">Device music will be available when this project becomes an Android app.</p>';
-                currentPlaylist = [];
-                currentFilteredSongs = [];
+                const deviceTracks = await getDeviceMusicSongs();
+                filteredSongs = deviceTracks;
+                currentPlaylist = filteredSongs;
+                currentFilteredSongs = filteredSongs;
+                displayedSongs = 0;
+
+                if (filteredSongs.length === 0) {
+                    songList.innerHTML =
+                        '<p class="empty-message">' +
+                        (deviceMusicPermissionGranted
+                            ? "Permission granted. Tap \"Grant & Select Music\" above to pick audio files from your device."
+                            : "Tap \"Grant & Select Music\" above to grant permission and load music from your device.") +
+                        "</p>";
+                    return;
+                }
+
+                displayNextSongs();
                 return;
             }
 
@@ -3418,8 +3766,11 @@ async function showFilteredSongs(list, isSearchResult) {
         } else if (!isSearchResult && selectedCategory === "Downloads") {
             filteredSongs = await getDownloadedSongs();
         } else if (!isSearchResult && selectedCategory === "Favourites") {
-            const downloadedSongs = await getDownloadedSongs();
-            const allAvailable = songs.slice();
+            const [downloadedSongs, deviceTracks] = await Promise.all([
+                getDownloadedSongs(),
+                getDeviceMusicSongs()
+            ]);
+            const allAvailable = [...songs, ...deviceTracks];
 
             downloadedSongs.forEach(function(downloaded) {
                 const index = allAvailable.findIndex(function(song) {
@@ -3437,8 +3788,11 @@ async function showFilteredSongs(list, isSearchResult) {
                 return favourites.includes(song.file);
             });
         } else if (!isSearchResult && selectedCategory === "Recently Played") {
-            const downloadedSongs = await getDownloadedSongs();
-            const allAvailable = songs.slice();
+            const [downloadedSongs, deviceTracks] = await Promise.all([
+                getDownloadedSongs(),
+                getDeviceMusicSongs()
+            ]);
+            const allAvailable = [...songs, ...deviceTracks];
 
             downloadedSongs.forEach(function(downloaded) {
                 const index = allAvailable.findIndex(function(song) {
@@ -3560,6 +3914,7 @@ async function loadSongsFromSupabase() {
 }
 
 loadSongsFromSupabase();
+refreshDeviceMusicUI();
 
 /* PLAY SONG */
 
@@ -3570,7 +3925,7 @@ function playSong(song) {
     streamAlreadyCounted = false;
     streamListeningTime = 0;
     lastStreamPosition = null;
-    streamTrackingSongId = song.id;
+    streamTrackingSongId = song.isDeviceMusic ? null : song.id;
 
     if (currentAudioURL) {
         URL.revokeObjectURL(currentAudioURL);
@@ -3604,13 +3959,13 @@ function playSong(song) {
     currentTime.textContent = "0:00";
     duration.textContent = "0:00";
 
-    downloadStatus.textContent = "";
+    downloadStatus.textContent = song.isDeviceMusic ? "Playing from device storage" : "";
 
     saveRecentlyPlayed(song);
 }
 
 async function startStreamSession(song) {
-    if (!song || !song.id || streamStartPending) return;
+    if (!song || !song.id || song.isDeviceMusic || streamStartPending) return;
 
     streamStartPending = true;
     streamSessionId = null;
@@ -3721,7 +4076,7 @@ audio.addEventListener("play", function() {
     syncPlayerStateUI();
     lastStreamPosition = audio.currentTime;
 
-    if (!streamSessionId && !streamStartPending && selectedSong) {
+    if (!streamSessionId && !streamStartPending && selectedSong && !selectedSong.isDeviceMusic) {
         startStreamSession(selectedSong);
     }
 });
@@ -3761,7 +4116,7 @@ audio.addEventListener("timeupdate", function() {
     currentTime.textContent = formatTime(audio.currentTime);
     duration.textContent = formatTime(audio.duration);
 
-    if (!audio.paused && !audio.ended && selectedSong?.id) {
+    if (!audio.paused && !audio.ended && selectedSong?.id && !selectedSong.isDeviceMusic) {
         if (streamTrackingSongId !== selectedSong.id) {
             streamTrackingSongId = selectedSong.id;
             streamListeningTime = 0;
@@ -3865,14 +4220,6 @@ async function searchSongs() {
 
     try {
         if (selectedCategory === "Library") {
-            if (selectedLibrary === "Device Music") {
-                songList.innerHTML =
-                    '<p class="empty-message">Device music will be available when this project becomes an Android app.</p>';
-                loadMoreBtn.style.display = "none";
-                songCount.textContent = "";
-                return;
-            }
-
             availableSongs = await getLibrarySongs(selectedLibrary);
         } else if (selectedCategory === "Downloads") {
             availableSongs = await getDownloadedSongs();
@@ -3923,7 +4270,9 @@ function updateCategoryButtons() {
         }
     });
 
-    libraryTabs.classList.toggle("hidden", selectedCategory !== "Library");
+    const isLibrary = selectedCategory === "Library";
+    libraryTabs.classList.toggle("hidden", !isLibrary);
+    deviceMusicToolbar.classList.toggle("hidden", !(isLibrary && selectedLibrary === "Device Music"));
 }
 
 categoryButtons.forEach(function(button) {
@@ -3950,6 +4299,7 @@ libraryButtons.forEach(function(button) {
         });
 
         button.classList.add("active");
+        updateCategoryButtons();
         showFilteredSongs(songs);
     });
 });
@@ -4012,6 +4362,7 @@ document.querySelectorAll(".menu-option[data-page]").forEach(function(button) {
             categoriesArea.classList.add("hidden");
 
             libraryTabs.classList.add("hidden");
+            deviceMusicToolbar.classList.add("hidden");
             playlistSection.classList.add("hidden");
             songList.classList.add("hidden");
             document.getElementById("paginationArea").classList.add("hidden");
@@ -4045,6 +4396,7 @@ document.querySelectorAll(".menu-option[data-page]").forEach(function(button) {
             songList.classList.add("hidden");
             document.getElementById("paginationArea").classList.add("hidden");
             libraryTabs.classList.add("hidden");
+            deviceMusicToolbar.classList.add("hidden");
             playlistSection.classList.remove("hidden");
             showPlaylists();
             return;
@@ -4054,6 +4406,7 @@ document.querySelectorAll(".menu-option[data-page]").forEach(function(button) {
             categoriesArea.classList.add("hidden");
 
             libraryTabs.classList.add("hidden");
+            deviceMusicToolbar.classList.add("hidden");
             playlistSection.classList.add("hidden");
             songList.classList.add("hidden");
             document.getElementById("paginationArea").classList.add("hidden");
@@ -4062,6 +4415,7 @@ document.querySelectorAll(".menu-option[data-page]").forEach(function(button) {
             bottomPlayer.classList.add("hidden");
 
             updateStorageCount();
+            refreshDeviceMusicUI();
             return;
         } else if (page === "Account") {
             welcome.classList.add("hidden");
@@ -4069,6 +4423,7 @@ document.querySelectorAll(".menu-option[data-page]").forEach(function(button) {
             categoriesArea.classList.add("hidden");
 
             libraryTabs.classList.add("hidden");
+            deviceMusicToolbar.classList.add("hidden");
             playlistSection.classList.add("hidden");
             songList.classList.add("hidden");
             document.getElementById("paginationArea").classList.add("hidden");
@@ -4098,6 +4453,7 @@ document.querySelectorAll(".menu-option[data-page]").forEach(function(button) {
             categoriesArea.classList.add("hidden");
 
             libraryTabs.classList.add("hidden");
+            deviceMusicToolbar.classList.add("hidden");
             playlistSection.classList.add("hidden");
             songList.classList.add("hidden");
             document.getElementById("paginationArea").classList.add("hidden");
@@ -4166,7 +4522,7 @@ expandBtn.addEventListener("click", function() {
 });
 
 async function recordDownloadActivity(song) {
-    if (!song || !song.id) return;
+    if (!song || !song.id || song.isDeviceMusic) return;
 
     const token = localStorage.getItem("artistToken");
     const headers = {
@@ -4312,7 +4668,11 @@ async function showPlaylistSongs(index) {
     }
 
     try {
-        const downloadedSongs = await getDownloadedSongs();
+        const [downloadedSongs, deviceTracks] = await Promise.all([
+            getDownloadedSongs(),
+            getDeviceMusicSongs()
+        ]);
+        const localPool = [...downloadedSongs, ...deviceTracks];
 
         playlist.songs.forEach(function(item) {
             const card = document.createElement("div");
@@ -4339,7 +4699,7 @@ async function showPlaylistSongs(index) {
                 currentPlaylist = playlist.songs.map(function(playlistItem) {
                     return songs.find(function(track) {
                         return track.file === playlistItem.file;
-                    }) || downloadedSongs.find(function(track) {
+                    }) || localPool.find(function(track) {
                         return track.file === playlistItem.file;
                     });
                 }).filter(Boolean);
@@ -5246,6 +5606,8 @@ submitSongButton.addEventListener("click", async function () {
 });
 
 /* ADMIN DASHBOARD */
+
+let currentAdminFilter = "all";
 
 function closeAdminDashboard() {
     document.getElementById("adminDashboard").style.display = "none";
